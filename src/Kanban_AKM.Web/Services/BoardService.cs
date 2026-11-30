@@ -87,16 +87,24 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
             columns);
     }
 
-    public async Task<bool> UpdateAsync(UpdateBoardDto request, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(long Id, UpdateBoardDto request, CancellationToken cancellationToken)
     {
         if ( request == null ) { return false; }
+        
         var changeTitle = !string.IsNullOrWhiteSpace(request.Title);
         var changeDescription = !string.IsNullOrWhiteSpace(request.Description);
+        var columns = request.Columns.ToList();
         
+        if ( !changeTitle  && !changeDescription && columns.Count == 0) { return false; }
 
 
-        //var boardEntity = await dbContext.Boards.FirstAsync(board => board.Id == id, cancellationToken);
+        var boardEntity = await dbContext.Boards.SingleOrDefaultAsync(board => board.Id == Id, cancellationToken);
+        if (boardEntity == null ) { return false; }
 
+        if (changeTitle && request.Title != null) boardEntity.Title = request.Title;
+        if (changeDescription && request.Description != null) boardEntity.Description = request.Description;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return true;
     }
