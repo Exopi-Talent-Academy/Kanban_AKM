@@ -54,34 +54,35 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
     {
         if ( id < 1 ) { return null; }
 
-        var boardEntity = await dbContext.Boards.FirstAsync(board => board.Id == id, cancellationToken);
-        var columns = new List<ColumnDto>();
-        foreach( ColumnEntity col in boardEntity.Columns)
+        var boardEntity = await dbContext.Boards.AsNoTracking().Include(board => board.Columns).ThenInclude(column => column.Tasks).FirstOrDefaultAsync(board => board.Id == id, cancellationToken);
+        if (boardEntity is null)
         {
-
-            var tasks = new List<TaskDto>();
-            foreach( TaskEntity task in col.Tasks )
-            {
-                var taskDto = new TaskDto(
-                    task.Title,
-                    task.Description,
-                    task.Priority,
-                    task.CreationDate,
-                    task.DeadLine);
-                tasks.Add(taskDto);
-            }
-
-            var columnDto = new ColumnDto(
-                col.Title,
-                col.Position,
-                tasks);
-
-            columns.Add(columnDto);
-
+            return null;
         }
+
+        var columns = boardEntity.Columns
+            .OrderBy(column => column.Position)
+            .Select(column => new ColumnDto(
+                column.Id,
+                column.Title,
+                column.Position,
+                column.Tasks
+                    .OrderBy(task => task.Priority)
+                    .Select(task => new TaskDto(
+                        task.Id,
+                        task.Title,
+                        task.Description,
+                        task.Priority,
+                        task.CreationDate,
+                        task.DeadLine)
+                    )
+                    .ToList())
+            )
+            .ToList();
 
 
         return new BoardDto(
+            boardEntity.Id,
             boardEntity.Title,
             boardEntity.Description,
             columns);

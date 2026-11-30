@@ -58,6 +58,9 @@ namespace Kanban_AKM.Web.Data.Migrations
                     b.Property<long?>("BoardEntityId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
@@ -80,7 +83,7 @@ namespace Kanban_AKM.Web.Data.Migrations
                     b.Property<long?>("ColumnEntityId")
                         .HasColumnType("bigint");
 
-                    b.Property<DateTime?>("CreationDate")
+                    b.Property<DateTime>("CreationDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("DeadLine")
