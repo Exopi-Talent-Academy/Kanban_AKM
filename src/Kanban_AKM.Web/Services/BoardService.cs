@@ -1,23 +1,91 @@
 ﻿using Kanban_AKM.Web.Data;
 using Kanban_AKM.Web.Models.DTOs.Boards;
+using Kanban_AKM.Web.Models.DTOs.Columns;
+using Kanban_AKM.Web.Models.DTOs.Tasks;
+using Kanban_AKM.Web.Models.Entities;
+using Microsoft.EntityFrameworkCore;
+using System;
 
 namespace Kanban_AKM.Web.Services;
 
 public class BoardService(KanbanDbContext dbContext) : IBoardService
 {
-    public async Task<BoardDto> CreateAsync(CreateBoardDto request, CancellationToken cancellationToken)
+    public async Task<bool> CreateAsync(CreateBoardDto request, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        if (request == null) { return false; }
+        if (string.IsNullOrWhiteSpace(request.Title)) { return false; }
+        var title = request.Title.TrimEnd(' ');
+        title = request.Title.TrimStart(' ');
+
+        if (title.Length > 21 || title.Length < 1) { return false; }
+
+        var titleExists = await dbContext.Boards
+            .AnyAsync(boards => boards.Title == title, cancellationToken);
+
+        if (titleExists) { return false; }
+
+        var boardEntity = new BoardEntity
+        {
+            Title = title,
+            Description = request.Description,
+            OwnerId = request.UserId
+        };
+
+        dbContext.Boards.Add(boardEntity);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return true;
+    
     }
 
-    public async Task<bool> DeleteAsync(long id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(DeleteBoardDto request, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        if (request == null) { return false; }
+
+
+
+        dbContext.Remove(request.Id);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     public async Task<BoardDto?> GetBoardByIdAsync(long id, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        if ( id < 1 ) { return null; }
+
+        var boardEntity = await dbContext.Boards.FirstAsync(board => board.Id == id, cancellationToken);
+        var columns = new List<ColumnDto>();
+        foreach( ColumnEntity col in boardEntity.Columns)
+        {
+
+            var tasks = new List<TaskDto>();
+            foreach( TaskEntity task in col.Tasks )
+            {
+                var taskDto = new TaskDto(
+                    task.Title,
+                    task.Description,
+                    task.Priority,
+                    task.CreationDate,
+                    task.DeadLine);
+                tasks.Add(taskDto);
+            }
+
+            var columnDto = new ColumnDto(
+                col.Title,
+                col.Position,
+                tasks);
+
+            columns.Add(columnDto);
+
+        }
+
+
+        BoardDto bdto = new BoardDto(
+            boardEntity.Title,
+            boardEntity.Description,
+            columns);
+
+        return bdto;
     }
 
     public async Task<bool> UpdateAsync(UpdateBoardDto request, CancellationToken cancellationToken)
