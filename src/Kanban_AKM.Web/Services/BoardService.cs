@@ -77,9 +77,7 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
                 tasks);
 
             columns.Add(columnDto);
-
         }
-
 
         return new BoardDto(
             boardEntity.Title,
