@@ -5,6 +5,7 @@ using Kanban_AKM.Web.Models.DTOs.Tasks;
 using Kanban_AKM.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Reflection;
 
 namespace Kanban_AKM.Web.Services;
 
@@ -80,17 +81,24 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
         }
 
 
-        BoardDto bdto = new BoardDto(
+        return new BoardDto(
             boardEntity.Title,
             boardEntity.Description,
             columns);
-
-        return bdto;
     }
 
     public async Task<bool> UpdateAsync(UpdateBoardDto request, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        if ( request == null ) { return false; }
+        var changeTitle = !string.IsNullOrWhiteSpace(request.Title);
+        var changeDescription = !string.IsNullOrWhiteSpace(request.Description);
+        
+
+
+        //var boardEntity = await dbContext.Boards.FirstAsync(board => board.Id == id, cancellationToken);
+
+
+        return true;
     }
 }
 
