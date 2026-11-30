@@ -7,13 +7,13 @@ public interface IBoardService
     Task<BoardDto?> GetBoardByIdAsync(
         long id,
         CancellationToken cancellationToken = default);
-    Task<BoardDto> CreateAsync(
+    Task<bool> CreateAsync(
         CreateBoardDto request,
         CancellationToken cancellationToken = default);
     Task<bool> UpdateAsync(
         UpdateBoardDto request,
         CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(
-        long id, 
+        DeleteBoardDto request, 
         CancellationToken cancellationToken = default);
 }
