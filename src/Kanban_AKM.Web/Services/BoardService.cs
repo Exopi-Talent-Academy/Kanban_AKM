@@ -42,7 +42,7 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
     public async Task<bool> DeleteAsync(DeleteBoardDto request, CancellationToken cancellationToken)
     {
         if (request == null) { return false; }
-
+        if (!await dbContext.Boards.AnyAsync(board => board.Id == request.Id, cancellationToken)) { return false; }
 
 
         dbContext.Remove(request.Id);
