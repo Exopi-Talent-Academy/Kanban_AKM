@@ -33,6 +33,7 @@ public class DevelopmentTestDataSeeder
                     new ColumnEntity
                 {
                     Title = "To do",
+                    Position = 1,
                     Tasks =
                     [
                         new TaskEntity
@@ -54,6 +55,7 @@ public class DevelopmentTestDataSeeder
                 new ColumnEntity
                 {
                     Title = "In progress",
+                    Position = 2,
                     Tasks =
                     [
                         new TaskEntity
@@ -69,6 +71,7 @@ public class DevelopmentTestDataSeeder
                 new ColumnEntity
                 {
                     Title = "Done",
+                    Position = 3,
                     Tasks =
                     [
                         new TaskEntity
