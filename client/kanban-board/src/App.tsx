@@ -2,7 +2,7 @@ import { BoardView } from "./features/boards/BoardView";
 import { useBoard } from "./hooks/useBoard";
 import "./App.css";
 
-const sampleBoardId = "11111111-1111-1111-1111-111111111111";
+const sampleBoardId = "11111111";
 
 function App() {
     const { board, isLoading, error } = useBoard(sampleBoardId);
