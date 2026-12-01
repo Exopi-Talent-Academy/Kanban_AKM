@@ -11,5 +11,10 @@ namespace Kanban_AKM.Web.Data
         public DbSet<BoardEntity> Boards { get; set; }
         public DbSet<ColumnEntity> Columns { get; set; }
         public DbSet<TaskEntity> Tasks { get; set; }
-    }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<BoardEntity>().HasOne<UserEntity>().WithMany(user => user.Boards).HasForeignKey(board => board.OwnerId);
+        }
+    } 
 }

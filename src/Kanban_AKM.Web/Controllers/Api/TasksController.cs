@@ -4,7 +4,7 @@
 
 namespace Kanban_AKM.Controllers.Api
 {
-    [Route("api/[controller]")]
+    [Route("api/tasks")]
     [ApiController]
     public class TasksController : ControllerBase
     {

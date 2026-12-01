@@ -54,32 +54,36 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
     {
         if ( id < 1 ) { return null; }
 
-        var boardEntity = await dbContext.Boards.FirstAsync(board => board.Id == id, cancellationToken);
-        var columns = new List<ColumnDto>();
-        foreach( ColumnEntity col in boardEntity.Columns)
+        var boardEntity = await dbContext.Boards.AsNoTracking().Include(board => board.Columns).ThenInclude(column => column.Tasks).FirstOrDefaultAsync(board => board.Id == id, cancellationToken);
+        if (boardEntity is null)
         {
+            return null;
+        }
 
+        var columns = new List<ColumnDto>();
+
+        foreach (var column in boardEntity.Columns.OrderBy(column => column.Position))
+        {
             var tasks = new List<TaskDto>();
-            foreach( TaskEntity task in col.Tasks )
+            foreach (var task in column.Tasks.OrderBy(task => task.Priority))
             {
-                var taskDto = new TaskDto(
+                tasks.Add(new TaskDto(
+                    task.Id,
                     task.Title,
                     task.Description,
                     task.Priority,
                     task.CreationDate,
-                    task.DeadLine);
-                tasks.Add(taskDto);
+                    task.DeadLine));
             }
 
-            var columnDto = new ColumnDto(
-                col.Title,
-                col.Position,
-                tasks);
-
-            columns.Add(columnDto);
+            columns.Add(new ColumnDto(
+                column.Id,
+                column.Title,
+                column.Position,
+                tasks));
         }
-
         return new BoardDto(
+            boardEntity.Id,
             boardEntity.Title,
             boardEntity.Description,
             columns);

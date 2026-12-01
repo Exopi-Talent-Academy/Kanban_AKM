@@ -8,17 +8,28 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<KanbanDbContext>(options =>
     options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
-//builder.Services.AddScoped<IBoardService, BoardService>();
+        builder.Configuration.GetConnectionString("TestConnection")));
+builder.Services.AddScoped<IBoardService, BoardService>();
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
+
+if (args.Contains("--seed-test-data", StringComparer.OrdinalIgnoreCase))
 {
-    app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Test data can only be seeded when ASPNETCORE_ENVIRONMENT is Development.");
+    }
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<KanbanDbContext>();
+
+    await db.Database.MigrateAsync();
+    await DevelopmentTestDataSeeder.SeedAsync(db);
+
+    return;
 }
 
 app.UseHttpsRedirection();

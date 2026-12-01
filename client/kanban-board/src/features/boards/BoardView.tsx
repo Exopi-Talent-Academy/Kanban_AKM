@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import type { BoardDto, TaskDto } from "../../types/board";
+import { updateTask, moveTask } from "../../api/tasks";
 
 type BoardViewProps = {
     board: BoardDto;
@@ -58,6 +59,16 @@ export function BoardView({ board }: BoardViewProps) {
         handleDragEnd();
     }
 
+    async function persistCardMove(taskId: string, targetColumnId: string, priority: number,) {
+        try {
+            await moveTask(taskId, {
+                targetColumnId, priority,
+            });
+        } catch (reason: unknown) {
+            console.error("Unable to save task move.", reason);
+        }
+    }
+
     function moveCard(cardId: string, targetColumnId: string) {
         setCurrentBoard((previousBoard) => {
             let cardToMove = null;
@@ -90,6 +101,7 @@ export function BoardView({ board }: BoardViewProps) {
                 }
 
                 if (column.id === targetColumnId) {
+                    void persistCardMove(cardId, targetColumnId, column.cards.length,);
                     return {
                         ...column,
                         cards: [...column.cards, {
@@ -120,28 +132,33 @@ export function BoardView({ board }: BoardViewProps) {
         setEditTitle("");
         setEditDescription("");
     }
-    function saveCard(event: React.FormEvent<HTMLFormElement>) {
+    async function saveCard(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!cardBeingEdited || !editTitle.trim()) {
             return;
         }
-        setCurrentBoard((previousBoard) => ({
-            ...previousBoard,
-            columns: previousBoard.columns.map((column) => ({
-                ...column,
-                cards: column.cards.map((card) =>
-                    card.id === cardBeingEdited.id
-                        ? {
-                            ...card,
-                            title: editTitle.trim(),
-                            description: editDescription.trim() || null,
-                        }
-                        : card,
-                ),
-            })),
-        }));
 
-        closeEditor();
+        try {
+            const updatedTask = await updateTask(cardBeingEdited.id, {
+                title: editTitle.trim(),
+                description: editDescription.trim() || null,
+            });
+            setCurrentBoard((previousBoard) => ({
+                ...previousBoard,
+                columns: previousBoard.columns.map((column) => ({
+                    ...column,
+                    cards: column.cards.map((task) =>
+                        task.id === updatedTask.id
+                            ? updatedTask
+                            : task,
+                    ),
+                })),
+            }));
+
+            closeEditor();
+        } catch (reason: unknown) {
+            console.error("Unable to save task.", reason);
+        }
     }
 
     return (

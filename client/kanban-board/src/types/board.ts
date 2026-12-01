@@ -18,3 +18,13 @@ export type BoardDto = {
     name: string;
     columns: ColumnDto[];
 };
+
+export type UpdateTaskRequest = {
+    title: string;
+    description: string | null;
+};
+
+export type MoveTaskRequest = {
+    targetColumnId: string;
+    priority: number;
+}

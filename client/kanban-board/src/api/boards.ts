@@ -1,6 +1,43 @@
 import { apiRequest } from "./httpClient";
 import type { BoardDto } from "../types/board";
 
-export function getBoard(boardId: string): Promise<BoardDto> {
-    return apiRequest<BoardDto>(`/boards/${boardId}`);
+type ApiTask = {
+    id: number;
+    title: string;
+    description: string | null;
+    priority: number;
+};
+
+type ApiColumn = {
+    id: number;
+    title: string;
+    position: number;
+    tasks: ApiTask[];
+};
+
+type ApiBoard = {
+    id: number;
+    title: string;
+    description: string | null;
+    columns: ApiColumn[];
+};
+
+export async function getBoard(boardId: string): Promise<BoardDto> {
+    const apiBoard = await apiRequest<ApiBoard>(`/boards/${boardId}`);
+
+    return {
+        id: String(apiBoard.id),
+        name: apiBoard.title,
+        columns: apiBoard.columns.map((column) => ({
+            id: String(column.id),
+            title: column.title,
+            position: column.position,
+            cards: column.tasks.map((task) => ({
+                id: String(task.id),
+                title: task.title,
+                description: task.description,
+                priority: task.priority,
+            })),
+        })),
+    };
 }
