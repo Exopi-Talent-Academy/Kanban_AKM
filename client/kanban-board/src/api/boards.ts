@@ -6,6 +6,7 @@ type ApiTask = {
     title: string;
     description: string | null;
     priority: number;
+    deadline: string | null;
 };
 
 type ApiColumn = {
@@ -37,6 +38,7 @@ export async function getBoard(boardId: string): Promise<BoardDto> {
                 title: task.title,
                 description: task.description,
                 priority: task.priority,
+                deadline: task.deadline,
             })),
         })),
     };

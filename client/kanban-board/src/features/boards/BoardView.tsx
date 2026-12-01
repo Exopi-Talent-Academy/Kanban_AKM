@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import type { BoardDto, TaskDto } from "../../types/board";
+import { BoardSummary } from "./BoardSummary";
 import { updateTask, moveTask } from "../../api/tasks";
 
 type BoardViewProps = {
@@ -164,6 +165,7 @@ export function BoardView({ board }: BoardViewProps) {
     return (
         <main>
             <h1>{currentBoard.name}</h1>
+            <BoardSummary board={currentBoard} />
             <section
                 className="board"
                 aria-label={`${currentBoard.name} columns`}>
