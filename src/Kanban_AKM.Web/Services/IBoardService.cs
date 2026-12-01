@@ -11,6 +11,7 @@ public interface IBoardService
         CreateBoardDto request,
         CancellationToken cancellationToken = default);
     Task<bool> UpdateAsync(
+        long Id,
         UpdateBoardDto request,
         CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(
