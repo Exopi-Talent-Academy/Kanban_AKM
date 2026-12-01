@@ -10,6 +10,7 @@ builder.Services.AddDbContext<KanbanDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("TestConnection")));
 builder.Services.AddScoped<IBoardService, BoardService>();
+builder.Services.AddScoped<ITaskService, TaskService>();
 
 var app = builder.Build();
 
