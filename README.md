@@ -27,8 +27,20 @@ dotnet run --project .\src\Kanban_AKM.Web --launch-profile http
 The frontend container proxies `/api` requests to the backend through `host.docker.internal`. The PostgreSQL service is available to applications running on the host at:
 
 ```text
-Host=localhost;Port=5432;Database=kanban;Username=postgres;Password=kanban_dev_password
+Host=localhost;Port=5433;Database=kanban;Username=postgres;Password=kanban_dev_password
 ```
+
+Adminer is available at `http://localhost:8080` for viewing the database through a browser. Use these login values:
+
+| Field | Value |
+| --- | --- |
+| System | PostgreSQL |
+| Server | `postgres` |
+| Username | `postgres` |
+| Password | `kanban_dev_password` |
+| Database | `kanban` |
+
+Use `postgres` as the Adminer server because Adminer runs inside the Docker Compose network.
 
 The Compose file uses a named volume, so stopping the containers does not remove database data:
 
