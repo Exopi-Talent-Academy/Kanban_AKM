@@ -17,7 +17,7 @@ namespace Kanban_AKM.Web.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -33,19 +33,16 @@ namespace Kanban_AKM.Web.Data.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
-                    b.Property<long>("Owner_ID")
+                    b.Property<long>("OwnerId")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<long?>("UserEntityId")
-                        .HasColumnType("bigint");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("UserEntityId");
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("Boards");
                 });
@@ -60,6 +57,9 @@ namespace Kanban_AKM.Web.Data.Migrations
 
                     b.Property<long?>("BoardEntityId")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -83,7 +83,7 @@ namespace Kanban_AKM.Web.Data.Migrations
                     b.Property<long?>("ColumnEntityId")
                         .HasColumnType("bigint");
 
-                    b.Property<DateTime?>("CreationDate")
+                    b.Property<DateTime>("CreationDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("DeadLine")
@@ -123,7 +123,9 @@ namespace Kanban_AKM.Web.Data.Migrations
                 {
                     b.HasOne("Kanban_AKM.Web.Models.Entities.UserEntity", null)
                         .WithMany("Boards")
-                        .HasForeignKey("UserEntityId");
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Kanban_AKM.Web.Models.Entities.ColumnEntity", b =>

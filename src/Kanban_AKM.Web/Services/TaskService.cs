@@ -1,5 +1,6 @@
 ﻿using Kanban_AKM.Web.Data;
 using Kanban_AKM.Web.Models.DTOs.Tasks;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kanban_AKM.Web.Services
 {
@@ -15,9 +16,19 @@ namespace Kanban_AKM.Web.Services
             throw new NotImplementedException();
         }
 
-        public async Task<TaskDto?> GetTaskByIdAsync(long id, CancellationToken cancellationToken = default)
+        public async Task<TaskDto?> GetTaskByIdAsync(long Id, CancellationToken cancellationToken = default)
         {
-            throw new NotImplementedException();
+            if (Id < 0) return null;
+            var task = await dbContext.Tasks.SingleOrDefaultAsync(task =>  task.Id == Id, cancellationToken);
+            if (task == null) { return null; }
+
+            return new TaskDto(
+                Id: task.Id,
+                Title: task.Title,
+                Description: task.Description,
+                Priority: task.Priority,
+                CreationDate: task.CreationDate,
+                Deadline: task.DeadLine);
         }
 
         public async Task<bool> UpdateAsync(long id, UpdateTaskDto request, CancellationToken cancellationToken = default)

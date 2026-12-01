@@ -42,7 +42,7 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
     public async Task<bool> DeleteAsync(DeleteBoardDto request, CancellationToken cancellationToken)
     {
         if (request == null) { return false; }
-
+        if (!await dbContext.Boards.AnyAsync(board => board.Id == request.Id, cancellationToken)) { return false; }
 
 
         dbContext.Remove(request.Id);
@@ -54,49 +54,59 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
     {
         if ( id < 1 ) { return null; }
 
-        var boardEntity = await dbContext.Boards.FirstAsync(board => board.Id == id, cancellationToken);
-        var columns = new List<ColumnDto>();
-        foreach( ColumnEntity col in boardEntity.Columns)
+        var boardEntity = await dbContext.Boards.AsNoTracking().Include(board => board.Columns).ThenInclude(column => column.Tasks).FirstOrDefaultAsync(board => board.Id == id, cancellationToken);
+        if (boardEntity is null)
         {
+            return null;
+        }
 
+        var columns = new List<ColumnDto>();
+
+        foreach (var column in boardEntity.Columns.OrderBy(column => column.Position))
+        {
             var tasks = new List<TaskDto>();
-            foreach( TaskEntity task in col.Tasks )
+            foreach (var task in column.Tasks.OrderBy(task => task.Priority))
             {
-                var taskDto = new TaskDto(
+                tasks.Add(new TaskDto(
+                    task.Id,
                     task.Title,
                     task.Description,
                     task.Priority,
                     task.CreationDate,
-                    task.DeadLine);
-                tasks.Add(taskDto);
+                    task.DeadLine));
             }
 
-            var columnDto = new ColumnDto(
-                col.Title,
-                col.Position,
-                tasks);
-
-            columns.Add(columnDto);
-
+            columns.Add(new ColumnDto(
+                column.Id,
+                column.Title,
+                column.Position,
+                tasks));
         }
-
-
         return new BoardDto(
+            boardEntity.Id,
             boardEntity.Title,
             boardEntity.Description,
             columns);
     }
 
-    public async Task<bool> UpdateAsync(UpdateBoardDto request, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(long Id, UpdateBoardDto request, CancellationToken cancellationToken)
     {
         if ( request == null ) { return false; }
+        
         var changeTitle = !string.IsNullOrWhiteSpace(request.Title);
         var changeDescription = !string.IsNullOrWhiteSpace(request.Description);
+        var columns = request.Columns.ToList();
         
+        if ( !changeTitle  && !changeDescription && columns.Count == 0) { return false; }
 
 
-        //var boardEntity = await dbContext.Boards.FirstAsync(board => board.Id == id, cancellationToken);
+        var boardEntity = await dbContext.Boards.SingleOrDefaultAsync(board => board.Id == Id, cancellationToken);
+        if (boardEntity == null ) { return false; }
 
+        if (changeTitle && request.Title != null) boardEntity.Title = request.Title;
+        if (changeDescription && request.Description != null) boardEntity.Description = request.Description;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         return true;
     }
