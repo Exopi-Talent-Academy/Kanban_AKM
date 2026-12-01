@@ -23,6 +23,7 @@ namespace Kanban_AKM.Web.Services
             if (task == null) { return null; }
 
             return new TaskDto(
+                Id: task.Id,
                 Title: task.Title,
                 Description: task.Description,
                 Priority: task.Priority,
