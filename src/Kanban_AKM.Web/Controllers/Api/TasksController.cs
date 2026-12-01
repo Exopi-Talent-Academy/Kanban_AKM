@@ -41,11 +41,34 @@ namespace Kanban_AKM.Controllers.Api
             [FromBody] UpdateTaskDto request,
             CancellationToken cancellationToken)
         {
+            if (string.IsNullOrWhiteSpace(request.Title))
+                { return BadRequest("Task title is required."); }
+
             var updated = await taskService.UpdateAsync(id, request, cancellationToken);
 
-            return updated
-                ? NoContent()
-                : BadRequest();
+            if (!updated)
+                { return NotFound(); }
+
+            var task = await taskService.GetTaskByIdAsync(id, cancellationToken);
+
+            return task is null ? NotFound() : Ok(task);
+        }
+
+        [HttpPut("{id:long}/move")]
+        public async Task<ActionResult<TaskDto>> MoveTask(
+            long id, [FromBody] MoveTaskDto request, CancellationToken cancellationToken)
+        {
+            if (id <= 0 || request.TargetColumnId <= 0 || request.Priority < 0)
+            {
+                return BadRequest("Task, target column or priority is invalid in its current form.");
+            }
+
+            var moved = await taskService.MoveAsync(id, request, cancellationToken);
+            if (!moved) 
+                { return NotFound(); }
+
+            var task = await taskService.GetTaskByIdAsync(id, cancellationToken);
+            return task is null ? NotFound() : Ok(task);
         }
 
         [HttpDelete("{id:long}")]

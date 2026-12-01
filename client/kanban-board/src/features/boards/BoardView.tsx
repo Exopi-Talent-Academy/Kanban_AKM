@@ -70,55 +70,45 @@ export function BoardView({ board }: BoardViewProps) {
     }
 
     function moveCard(cardId: string, targetColumnId: string) {
-        setCurrentBoard((previousBoard) => {
-            let cardToMove = null;
-            let sourceColumnId: string | null = null;
+        const sourceColumn = currentBoard.columns.find((column) => column.cards.some((card) => card.id === cardId),);
+        const targetColumn = currentBoard.columns.find((column) => column.id === targetColumnId,);
+        const cardToMove = sourceColumn?.cards.find((card) => card.id === cardId,);
 
-            for (const column of previousBoard.columns) {
-                const card = column.cards.find((item) => item.id === cardId);
+        if (!sourceColumn || !targetColumn || !cardToMove || sourceColumn.id === targetColumn.id) 
+            { return; }
 
-                if (card) {
-                    cardToMove = card;
-                    sourceColumnId = column.id;
-                    break;
-                }
-            }
-            if (!cardToMove || !sourceColumnId) {
-                return previousBoard;
-            }
-            if (sourceColumnId === targetColumnId) {
-                return previousBoard;
-            }
+        const newPriority = targetColumn.cards.length;
+        void persistCardMove(cardId, targetColumnId, newPriority);
 
-            const updatedColumns = previousBoard.columns.map((column) => {
-                if (column.id === sourceColumnId) {
+
+        setCurrentBoard((previousBoard) => ({
+            ...previousBoard,
+            columns: previousBoard.columns.map((column) => {
+                if (column.id === sourceColumn.id) {
                     return {
                         ...column,
-                        cards: column.cards.filter((card) => card.id !== cardId).map((card, index) => ({
-                            ...card, position: index,
-                        })),
+                        cards: column.cards
+                            .filter((card) => card.id !== cardId)
+                            .map((card, index) => ({
+                                ...card,
+                                priority: index,
+                            })),
                     };
                 }
 
-                if (column.id === targetColumnId) {
-                    void persistCardMove(cardId, targetColumnId, column.cards.length,);
+                if (column.id === targetColumn.id) {
                     return {
                         ...column,
-                        cards: [...column.cards, {
-                            ...cardToMove,
-                            position: column.cards.length,
-                        },
+                        cards: [
+                            ...column.cards,
+                            { ...cardToMove, priority: newPriority },
                         ],
                     };
                 }
-                return column;
-            });
 
-            return {
-                ...previousBoard,
-                columns: updatedColumns,
-            };
-        });
+                return column;
+            }),
+        }));
     }
 
     // MHM: Functions for editing added here:
