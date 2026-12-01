@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Kanban_AKM.Web.Models.DTOs.Tasks;
+using Kanban_AKM.Web.Services;
+using Microsoft.AspNetCore.Mvc;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -6,38 +8,57 @@ namespace Kanban_AKM.Controllers.Api
 {
     [Route("api/tasks")]
     [ApiController]
-    public class TasksController : ControllerBase
+    public class TasksController(ITaskService taskService) : ControllerBase
     {
-        // GET: api/<ValuesController>
-        [HttpGet]
-        public IEnumerable<string> Get()
-        {
-            return new string[] { "value1", "value2" };
-        }
 
-        // GET api/<ValuesController>/5
-        [HttpGet("{id}")]
-        public string Get(int id)
-        {
-            return "value";
-        }
-
-        // POST api/<ValuesController>
         [HttpPost]
-        public void Post([FromBody] string value)
+        public async Task<IActionResult> CreateTask(
+         [FromBody] TaskDto request,
+         CancellationToken cancellationToken)
         {
+            var created = await taskService.CreateAsync(request, cancellationToken);
+
+            return created
+                ? NoContent()
+                : BadRequest();
         }
 
-        // PUT api/<ValuesController>/5
-        [HttpPut("{id}")]
-        public void Put(int id, [FromBody] string value)
+        [HttpGet("{id:long}")]
+        public async Task<ActionResult<TaskDto>> GetTask(
+            long id,
+            CancellationToken cancellationToken)
         {
+            var task = await taskService.GetTaskByIdAsync(id, cancellationToken);
+
+            return task is null
+                ? NotFound()
+                : Ok(task);
         }
 
-        // DELETE api/<ValuesController>/5
-        [HttpDelete("{id}")]
-        public void Delete(int id)
+        [HttpPut("{id:long}")]
+        public async Task<IActionResult> UpdateTask(
+            long id,
+            [FromBody] UpdateTaskDto request,
+            CancellationToken cancellationToken)
         {
+            var updated = await taskService.UpdateAsync(id, request, cancellationToken);
+
+            return updated
+                ? NoContent()
+                : BadRequest();
         }
+
+        [HttpDelete("{id:long}")]
+        public async Task<IActionResult> DeleteTask(
+            long id,
+            CancellationToken cancellationToken)
+        {
+            var deleted = await taskService.DeleteAsync(id, cancellationToken);
+
+            return deleted
+                ? NoContent()
+                : NotFound();
+        }
+
     }
 }

@@ -8,8 +8,8 @@ public interface ITaskService
         long id,
         CancellationToken cancellationToken = default);
 
-    Task<TaskDto> CreateAsync(
-        CreateTaskDto request,
+    Task<bool> CreateAsync(
+        TaskDto request,
         CancellationToken cancellationToken = default);
 
     Task<bool> UpdateAsync(
