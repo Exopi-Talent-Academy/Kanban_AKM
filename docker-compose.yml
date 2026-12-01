@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kanban}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kanban_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - kanban-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build:
+      context: ./client/kanban-board
+    environment:
+      VITE_API_PROXY_TARGET: http://host.docker.internal:5275
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./client/kanban-board:/app
+      - frontend-node-modules:/app/node_modules
+
+volumes:
+  kanban-postgres-data:
+  frontend-node-modules:

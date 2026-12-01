@@ -11,6 +11,8 @@ public interface ITaskService
     Task<bool> CreateAsync(
         TaskDto request,
         CancellationToken cancellationToken = default);
+    Task<bool> MoveAsync(
+        long id, MoveTaskDto request, CancellationToken cancellationToken = default);
 
     Task<bool> UpdateAsync(
         long id,
