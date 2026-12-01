@@ -6,7 +6,7 @@ namespace Kanban_AKM.Web.Services
 {
     public class TaskService(KanbanDbContext dbContext) : ITaskService
     {
-        public async Task<TaskDto> CreateAsync(CreateTaskDto request, CancellationToken cancellationToken = default)
+        public async Task<bool> CreateAsync(TaskDto request, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }
