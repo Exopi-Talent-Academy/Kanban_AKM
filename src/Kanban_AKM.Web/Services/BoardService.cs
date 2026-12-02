@@ -65,7 +65,7 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
         foreach (var column in boardEntity.Columns.OrderBy(column => column.Position))
         {
             var tasks = new List<TaskDto>();
-            foreach (var task in column.Tasks.OrderBy(task => task.Priority))
+            foreach (var task in column.Tasks.OrderByDescending(task => task.Priority))
             {
                 tasks.Add(new TaskDto(
                     task.Id,

@@ -12,15 +12,18 @@ namespace Kanban_AKM.Controllers.Api
     {
 
         [HttpPost]
-        public async Task<IActionResult> CreateTask(
-         [FromBody] TaskDto request,
+        public async Task<ActionResult<TaskDto>> CreateTask(
+         [FromBody] CreateTaskDto request,
          CancellationToken cancellationToken)
         {
             var created = await taskService.CreateAsync(request, cancellationToken);
 
-            return created
-                ? NoContent()
-                : BadRequest();
+            if (created is null) { return BadRequest("The task details or target column are invalid."); }
+
+            return CreatedAtAction(
+                nameof(GetTask),
+                new { id = created.Id },
+                created);
         }
 
         [HttpGet("{id:long}")]
@@ -44,6 +47,9 @@ namespace Kanban_AKM.Controllers.Api
             if (string.IsNullOrWhiteSpace(request.Title))
                 { return BadRequest("Task title is required."); }
 
+            if (request.Priority is < 0 or > 5) 
+                { return BadRequest("Priority must be between 0 and 5."); }
+
             var updated = await taskService.UpdateAsync(id, request, cancellationToken);
 
             if (!updated)
@@ -58,7 +64,7 @@ namespace Kanban_AKM.Controllers.Api
         public async Task<ActionResult<TaskDto>> MoveTask(
             long id, [FromBody] MoveTaskDto request, CancellationToken cancellationToken)
         {
-            if (id <= 0 || request.TargetColumnId <= 0 || request.Priority < 0)
+            if (id <= 0 || request.TargetColumnId <= 0)
             {
                 return BadRequest("Task, target column or priority is invalid in its current form.");
             }

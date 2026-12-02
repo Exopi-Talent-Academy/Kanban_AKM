@@ -1,19 +1,44 @@
 ﻿using Kanban_AKM.Web.Data;
 using Kanban_AKM.Web.Models.DTOs.Tasks;
+using Kanban_AKM.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kanban_AKM.Web.Services
 {
     public class TaskService(KanbanDbContext dbContext) : ITaskService
     {
-        public async Task<bool> CreateAsync(TaskDto request, CancellationToken cancellationToken = default)
+        public async Task<TaskDto?> CreateAsync(CreateTaskDto request, CancellationToken cancellationToken = default)
         {
-            throw new NotImplementedException();
+            if (request.TargetColumnId <= 0 || string.IsNullOrWhiteSpace(request.Title) || request.Priority is < 0 or > 5) 
+                { return null; }
+
+            var column = await dbContext.Columns.Include(column => column.Tasks).SingleOrDefaultAsync(column => column.Id == request.TargetColumnId, cancellationToken);
+
+            if (column is null) 
+                { return null; }
+            var task = new TaskEntity
+            {
+                Title = request.Title.Trim(),
+                Description = request.Description,
+                Priority = request.Priority,
+                CreationDate = DateTime.UtcNow
+            };
+
+            // EF relationship fixup sets the existing shadow FK.
+            column.Tasks.Add(task);
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            return new TaskDto(task.Id, task.Title, task.Description, task.Priority, task.CreationDate, task.DeadLine);
         }
 
         public async Task<bool> DeleteAsync(long id, CancellationToken cancellationToken = default)
         {
-            throw new NotImplementedException();
+            var task = await dbContext.Tasks.SingleOrDefaultAsync(task => task.Id == id, cancellationToken);
+            if (task is null) { return false; }
+
+            dbContext.Tasks.Remove(task);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return true;
         }
 
         public async Task<TaskDto?> GetTaskByIdAsync(long Id, CancellationToken cancellationToken = default)
@@ -39,8 +64,14 @@ namespace Kanban_AKM.Web.Services
                 return false;
             }
 
+            if (request.Priority is < 0 or > 5) 
+                { return false; }
+
             task.Title = request.Title.Trim();
             task.Description = request.Description;
+
+            if (request.Priority.HasValue) 
+                { task.Priority = request.Priority.Value; }
 
             await dbContext.SaveChangesAsync(cancellationToken);
             return true;
@@ -48,7 +79,7 @@ namespace Kanban_AKM.Web.Services
 
         public async Task<bool> MoveAsync(long id, MoveTaskDto request, CancellationToken cancellationToken = default)
         {
-            if (id <= 0 || request.TargetColumnId <= 0 || request.Priority < 0)
+            if (id <= 0 || request.TargetColumnId <= 0)
             {
                 return false;
             }
@@ -69,21 +100,7 @@ namespace Kanban_AKM.Web.Services
             { return false; }
 
             sourceColumn.Tasks.Remove(taskToMove);
-            var index = Math.Clamp(request.Priority, 0, targetColumn.Tasks.Count);
-            targetColumn.Tasks.Insert(index, taskToMove);
-
-            for (var priority = 0; priority < sourceColumn.Tasks.Count; priority++)
-            {
-                sourceColumn.Tasks[priority].Priority = priority;
-            }
-
-            if (sourceColumn.Id != targetColumn.Id)
-            {
-                for (var priority = 0; priority < targetColumn.Tasks.Count; priority++)
-                {
-                    targetColumn.Tasks[priority].Priority = priority;
-                }
-            }
+            targetColumn.Tasks.Add(taskToMove);
 
             await dbContext.SaveChangesAsync(cancellationToken);
             return true;
