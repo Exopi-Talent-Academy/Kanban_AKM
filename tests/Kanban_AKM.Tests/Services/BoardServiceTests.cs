@@ -59,7 +59,6 @@ public class BoardServiceTests
     }
 
     [TestMethod]
-    [Ignore("ProductionBugSuspected")]
     public async Task DeleteAsync_NullMissingAndExistingRequest_ReturnExpectedResults()
     {
         await using var context = CreateContext();
