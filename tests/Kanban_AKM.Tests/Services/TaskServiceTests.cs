@@ -45,13 +45,23 @@ public class TaskServiceTests
         return new KanbanDbContext(options);
     }
     [TestMethod]
-    public async Task CreateAsync_AnyRequest_ThrowsNotImplementedException()
+    public async Task CreateAsync_ValidRequest_CreatesTaskInColumn()
     {
         await using var context = CreateContext();
-        var service = new TaskService(context);
-        var request = new TaskDto(1, "Task", null, 0, DateTime.UtcNow, null);
 
-        await AssertNotImplementedAsync(() => service.CreateAsync(request));
+        var column = new ColumnEntity { Id = 5, Title = "To do", Position = 1 };
+        context.Columns.Add(column);
+        await context.SaveChangesAsync();
+
+        var service = new TaskService(context);
+        var request = new CreateTaskDto(5, "Task", "Description of things to come", 0);
+
+        var result = await service.CreateAsync(request);
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual("Task", result.Title);
+        Assert.AreEqual("Description of things to come", result.Description);
+        Assert.AreEqual(0, result.Priority);
     }
 
     [TestMethod]
@@ -59,8 +69,8 @@ public class TaskServiceTests
     {
         await using var context = CreateContext();
         var service = new TaskService(context);
-
-        await AssertNotImplementedAsync(() => service.DeleteAsync(1));
+        var result = await service.DeleteAsync(1);
+        Assert.IsFalse(result);
     }
 
     [TestMethod]
@@ -162,7 +172,7 @@ public class TaskServiceTests
         await context.SaveChangesAsync();
         var service = new TaskService(context);
 
-        var result = await service.MoveAsync(0, new MoveTaskDto(1, 0));
+        var result = await service.MoveAsync(0, new MoveTaskDto(1));
 
         Assert.IsFalse(result);
         Assert.AreEqual(1, column.Tasks.Count);
@@ -177,32 +187,41 @@ public class TaskServiceTests
         await context.SaveChangesAsync();
         var service = new TaskService(context);
 
-        var result = await service.MoveAsync(99, new MoveTaskDto(1, 0));
+        var result = await service.MoveAsync(99, new MoveTaskDto(1));
 
         Assert.IsFalse(result);
     }
 
     [TestMethod]
-    public async Task MoveAsync_SameColumn_ReordersTasksAndRenumbersPriorities()
+    public async Task MoveAsync_SameColumn_MovesTaskToEndInPriorityOrder()
     {
-        var first = new TaskEntity { Id = 10, Title = "First", Priority = 0 };
+        var last = new TaskEntity { Id = 10, Title = "Last", Priority = 0 };
         var moved = new TaskEntity { Id = 11, Title = "Moved", Priority = 1 };
-        var last = new TaskEntity { Id = 12, Title = "Last", Priority = 2 };
-        var column = new ColumnEntity { Id = 2, Title = "Column", Position = 0, Tasks = [first, moved, last] };
+        var first = new TaskEntity { Id = 12, Title = "First", Priority = 2 };
+        var column = new ColumnEntity
+        {
+            Id = 2,
+            Title = "Column",
+            Position = 0,
+            Tasks = [first, moved, last]
+        };
+
         await using var context = CreateContext();
         context.Columns.Add(column);
         await context.SaveChangesAsync();
-        var service = new TaskService(context);
 
-        var result = await service.MoveAsync(11, new MoveTaskDto(2, 0));
+        var service = new TaskService(context);
+        var result = await service.MoveAsync(11, new MoveTaskDto(2));
 
         Assert.IsTrue(result);
-        Assert.AreEqual(11, column.Tasks[0].Id);
-        Assert.AreEqual(10, column.Tasks[1].Id);
-        Assert.AreEqual(12, column.Tasks[2].Id);
+
+        Assert.AreEqual(10, column.Tasks[0].Id);
+        Assert.AreEqual(12, column.Tasks[1].Id);
+        Assert.AreEqual(11, column.Tasks[2].Id);
+
         Assert.AreEqual(0, column.Tasks[0].Priority);
-        Assert.AreEqual(1, column.Tasks[1].Priority);
-        Assert.AreEqual(2, column.Tasks[2].Priority);
+        Assert.AreEqual(2, column.Tasks[1].Priority);
+        Assert.AreEqual(1, column.Tasks[2].Priority);
     }
 
     [TestMethod]
@@ -218,17 +237,17 @@ public class TaskServiceTests
         await context.SaveChangesAsync();
         var service = new TaskService(context);
 
-        var result = await service.MoveAsync(20, new MoveTaskDto(4, 99));
+        var result = await service.MoveAsync(20, new MoveTaskDto(4));
 
         Assert.IsTrue(result);
         Assert.AreEqual(1, source.Tasks.Count);
         Assert.AreEqual(21, source.Tasks[0].Id);
-        Assert.AreEqual(0, source.Tasks[0].Priority);
+        Assert.AreEqual(1, source.Tasks[0].Priority);
         Assert.AreEqual(2, target.Tasks.Count);
         Assert.AreEqual(22, target.Tasks[0].Id);
         Assert.AreEqual(20, target.Tasks[1].Id);
         Assert.AreEqual(0, target.Tasks[0].Priority);
-        Assert.AreEqual(1, target.Tasks[1].Priority);
+        Assert.AreEqual(0, target.Tasks[1].Priority);
     }
 
 
