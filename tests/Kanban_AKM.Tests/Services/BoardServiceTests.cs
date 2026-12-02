@@ -118,7 +118,7 @@ public class BoardServiceTests
                     Tasks =
                     [
                         new TaskEntity { Id = 12, Title = "Second", Description = null, Priority = 2, CreationDate = creationDate.AddDays(1), DeadLine = creationDate.AddDays(3) },
-                        new TaskEntity { Id = 11, Title = "First task", Description = "T", Priority = 1, CreationDate = creationDate, DeadLine = null }
+                        new TaskEntity { Id = 11, Title = "First task", Description = "T", Priority = 3, CreationDate = creationDate, DeadLine = null }
                     ]
                 }
             ]
