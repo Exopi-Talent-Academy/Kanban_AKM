@@ -41,7 +41,7 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
 
     public async Task<bool> DeleteAsync(DeleteBoardDto request, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        if (request == null) { return false; }
 
         if (request.Id <= 0 || request.UserId <= 0)
         {
