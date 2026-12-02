@@ -14,7 +14,22 @@ namespace Kanban_AKM.Web.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<BoardEntity>().HasOne<UserEntity>().WithMany(user => user.Boards).HasForeignKey(board => board.OwnerId);
+            modelBuilder.Entity<BoardEntity>()
+                .HasOne<UserEntity>()
+                .WithMany(user => user.Boards)
+                .HasForeignKey(board => board.OwnerId);
+            
+            modelBuilder.Entity<BoardEntity>()
+                .HasMany(board => board.Columns)
+                .WithOne()
+                .HasForeignKey("BoardEntityId")
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ColumnEntity>()
+                .HasMany(column => column.Tasks)
+                .WithOne()
+                .HasForeignKey("ColumnEntityId")
+                .OnDelete(DeleteBehavior.Cascade);
         }
     } 
 }
