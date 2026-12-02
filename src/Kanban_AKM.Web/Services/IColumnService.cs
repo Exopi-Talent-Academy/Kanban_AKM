@@ -17,6 +17,11 @@ public interface IColumnService
         UpdateColumnDto request,
         CancellationToken cancellationToken = default);
 
+    Task<bool> MoveAsync(
+        long id,
+        MoveColumnDto request,
+        CancellationToken cancellationToken = default);
+
     Task<bool> DeleteAsync(
         long id,
         CancellationToken cancellationToken = default);

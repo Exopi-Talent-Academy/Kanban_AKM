@@ -20,6 +20,11 @@ namespace Kanban_AKM.Web.Services
             throw new NotImplementedException();
         }
 
+        public async Task<bool> MoveAsync(long Id, MoveColumnDto request, CancellationToken cancellationToken = default)
+        {
+            throw new NotImplementedException();
+        }
+
         public async Task<bool> UpdateAsync(long id, UpdateColumnDto request, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
