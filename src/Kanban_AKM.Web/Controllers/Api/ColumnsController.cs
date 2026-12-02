@@ -108,11 +108,19 @@ namespace Kanban_AKM.Web.Controllers.Api
                 return BadRequest("Board and column IDs must be greater than zero.");
             }
 
-            var deleted = await columnService.DeleteAsync(boardId, columnId, cancellationToken);
+            var result = await columnService.DeleteAsync(
+                boardId,
+                columnId,
+                cancellationToken);
 
-            return deleted
-                ? NoContent()
-                : NotFound();
+            return result switch
+            {
+                ColumnDeleteResult.Deleted => NoContent(),
+                ColumnDeleteResult.NotFound => NotFound(),
+                ColumnDeleteResult.ContainsTasks => Conflict(
+                    "The column must be empty before it can be deleted."),
+                _ => Problem("An unexpected column deletion result was returned.")
+            };
         }
     }
 }

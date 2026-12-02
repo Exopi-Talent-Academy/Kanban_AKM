@@ -14,20 +14,27 @@ public interface IColumnService
         CreateColumnDto request,
         CancellationToken cancellationToken = default);
 
-    Task<ColumnDto> UpdateAsync(
+    Task<ColumnDto?> UpdateAsync(
         long boardId,
         long id,
         UpdateColumnDto request,
         CancellationToken cancellationToken = default);
 
-    Task<ColumnDto> MoveAsync(
+    Task<ColumnDto?> MoveAsync(
         long boardId,
         long id,
         MoveColumnDto request,
         CancellationToken cancellationToken = default);
 
-    Task<bool> DeleteAsync(
+    Task<ColumnDeleteResult> DeleteAsync(
         long boardId,
         long id,
         CancellationToken cancellationToken = default);
+}
+
+public enum ColumnDeleteResult
+{
+    Deleted,
+    NotFound,
+    ContainsTasks
 }
