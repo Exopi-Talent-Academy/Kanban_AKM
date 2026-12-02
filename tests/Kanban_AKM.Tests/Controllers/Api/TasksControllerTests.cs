@@ -10,32 +10,43 @@ namespace Kanban_AKM.Tests.Kanban_AKM.Controllers.Api;
 public class TasksControllerTests
 {
     [TestMethod]
-    public async Task CreateTask_ServiceReturnsTrue_ReturnsNoContent()
+    public async Task CreateTask_ServiceReturnsTask_ReturnsCreatedAtAction()
     {
         var taskService = new Mock<ITaskService>();
-        var request = new TaskDto(1, "Task", null, 0, DateTime.UtcNow, null);
+        var request = new CreateTaskDto(1, "Task", null, 0);
+        var createdTask = new TaskDto(10, "Task", null, 0, DateTime.UtcNow, null);
         var cancellationToken = new CancellationTokenSource().Token;
-        taskService.Setup(service => service.CreateAsync(request, cancellationToken)).ReturnsAsync(true);
+
+        taskService
+            .Setup(service => service.CreateAsync(request, cancellationToken))
+            .ReturnsAsync(createdTask);
+
         var controller = new TasksController(taskService.Object);
 
         var result = await controller.CreateTask(request, cancellationToken);
 
-        Assert.IsInstanceOfType<NoContentResult>(result);
+        var createdResult = result.Result as CreatedAtActionResult;
+        Assert.IsNotNull(createdResult);
+        Assert.AreSame(createdTask, createdResult.Value);
         taskService.Verify(service => service.CreateAsync(request, cancellationToken), Times.Once);
     }
 
     [TestMethod]
-    public async Task CreateTask_ServiceReturnsFalse_ReturnsBadRequest()
+    public async Task CreateTask_ServiceReturnsNull_ReturnsBadRequest()
     {
         var taskService = new Mock<ITaskService>();
-        var request = new TaskDto(2, "Task", "Description", 1, DateTime.UtcNow, null);
+        var request = new CreateTaskDto(2, "Task", "Description", 1);
         var cancellationToken = new CancellationTokenSource().Token;
-        taskService.Setup(service => service.CreateAsync(request, cancellationToken)).ReturnsAsync(false);
+
+        taskService
+            .Setup(service => service.CreateAsync(request, cancellationToken))
+            .ReturnsAsync((TaskDto?)null);
+
         var controller = new TasksController(taskService.Object);
 
         var result = await controller.CreateTask(request, cancellationToken);
 
-        Assert.IsInstanceOfType<BadRequestResult>(result);
+        Assert.IsInstanceOfType<BadRequestObjectResult>(result.Result);
         taskService.Verify(service => service.CreateAsync(request, cancellationToken), Times.Once);
     }
 
@@ -144,7 +155,7 @@ public class TasksControllerTests
     public async Task MoveTask_InvalidRequest_ReturnsBadRequestWithoutCallingService()
     {
         var taskService = new Mock<ITaskService>();
-        var request = new MoveTaskDto(0, -1);
+        var request = new MoveTaskDto(0);
         var cancellationToken = new CancellationTokenSource().Token;
         var controller = new TasksController(taskService.Object);
 
@@ -161,7 +172,7 @@ public class TasksControllerTests
     public async Task MoveTask_ServiceReturnsFalse_ReturnsNotFound()
     {
         var taskService = new Mock<ITaskService>();
-        var request = new MoveTaskDto(2, 0);
+        var request = new MoveTaskDto(2);
         var cancellationToken = new CancellationTokenSource().Token;
         taskService.Setup(service => service.MoveAsync(9, request, cancellationToken)).ReturnsAsync(false);
         var controller = new TasksController(taskService.Object);
@@ -177,7 +188,7 @@ public class TasksControllerTests
     public async Task MoveTask_ServiceMovesButTaskIsMissing_ReturnsNotFound()
     {
         var taskService = new Mock<ITaskService>();
-        var request = new MoveTaskDto(2, 0);
+        var request = new MoveTaskDto(2);
         var cancellationToken = new CancellationTokenSource().Token;
         taskService.Setup(service => service.MoveAsync(10, request, cancellationToken)).ReturnsAsync(true);
         taskService.Setup(service => service.GetTaskByIdAsync(10, cancellationToken)).ReturnsAsync((TaskDto?)null);
@@ -194,7 +205,7 @@ public class TasksControllerTests
     public async Task MoveTask_ServiceMovesAndTaskExists_ReturnsOkWithTask()
     {
         var taskService = new Mock<ITaskService>();
-        var request = new MoveTaskDto(2, 0);
+        var request = new MoveTaskDto(2);
         var expected = new TaskDto(11, "Moved", null, 0, DateTime.UtcNow, null);
         var cancellationToken = new CancellationTokenSource().Token;
         taskService.Setup(service => service.MoveAsync(11, request, cancellationToken)).ReturnsAsync(true);
