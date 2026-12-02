@@ -5,27 +5,27 @@ namespace Kanban_AKM.Web.Services
 {
     public class ColumnService(KanbanDbContext dbContext) : IColumnService
     {
-        public async Task<ColumnDto> CreateAsync(CreateColumnDto request, CancellationToken cancellationToken = default)
+        public async Task<ColumnDto> CreateAsync(long boardId, CreateColumnDto request, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }
 
-        public async Task<bool> DeleteAsync(long id, CancellationToken cancellationToken = default)
+        public async Task<bool> DeleteAsync(long boardId, long id, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }
 
-        public async Task<ColumnDto?> GetColumnByIdAsync(long id, CancellationToken cancellationToken = default)
+        public async Task<ColumnDto?> GetColumnByIdAsync(long boardId, long id, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }
 
-        public async Task<bool> MoveAsync(long Id, MoveColumnDto request, CancellationToken cancellationToken = default)
+        public async Task<ColumnDto> MoveAsync(long boardId, long Id, MoveColumnDto request, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }
 
-        public async Task<bool> UpdateAsync(long id, UpdateColumnDto request, CancellationToken cancellationToken = default)
+        public async Task<ColumnDto> UpdateAsync(long boardId, long id, UpdateColumnDto request, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }

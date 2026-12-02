@@ -6,76 +6,109 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Kanban_AKM.Web.Controllers.Api
 {
-    [Route("api/[controller]")]
+    [Route("api/boards/{boardId:long}/columns")]
     [ApiController]
     public class ColumnsController(IColumnService columnService) : ControllerBase
     {
         [HttpPost]
-        public async Task<IActionResult> CreateColumn(
-        [FromBody] CreateColumnDto request,
-        CancellationToken cancellationToken)
+        public async Task<ActionResult<ColumnDto>> CreateColumn(
+            long boardId,
+            [FromBody] CreateColumnDto request,
+            CancellationToken cancellationToken)
         {
-            var created = await columnService.CreateAsync(request, cancellationToken);
+            if (boardId <= 0)
+            {
+                return BadRequest("Board ID must be greater than zero.");
+            }
 
-            return created is null
-                ? NoContent()
-                : BadRequest();
+            var created = await columnService.CreateAsync(boardId, request, cancellationToken);
+
+            return CreatedAtAction(
+                nameof(GetColumn),
+                new
+                {
+                    boardId,
+                    columnId = created.Id
+                },
+                created);
         }
 
-        //[HttpGet("{id:long}")]
-        //public async Task<ActionResult<ColumnDto>> GetColumn(
-        //    long id,
-        //    CancellationToken cancellationToken)
-        //{
-        //    var task = await columnService.GetColumnByIdAsync(id, cancellationToken);
+        [HttpGet("{columnId:long}")]
+        public async Task<ActionResult<ColumnDto>> GetColumn(
+            long boardId,
+            long columnId,
+            CancellationToken cancellationToken)
+        {
+            if (boardId <= 0 || columnId <= 0)
+            {
+                return BadRequest("Board and column IDs must be greater than zero.");
+            }
 
-        //    return task is null
-        //        ? NotFound()
-        //        : Ok(task);
-        //}
+            var column = await columnService.GetColumnByIdAsync(boardId, columnId, cancellationToken);
 
-        [HttpPut("{id:long}")]
-        public async Task<IActionResult> UpdateColumn(
-            long id,
+            return column is null
+                ? NotFound()
+                : Ok(column);
+        }
+
+        [HttpPut("{columnId:long}")]
+        public async Task<ActionResult<ColumnDto>> UpdateColumn(
+            long boardId,
+            long columnId,
             [FromBody] UpdateColumnDto request,
             CancellationToken cancellationToken)
         {
+            if (boardId <= 0 || columnId <= 0)
+            {
+                return BadRequest("Board and column IDs must be greater than zero.");
+            }
+
             if (string.IsNullOrWhiteSpace(request.Title))
             { return BadRequest("Column title is required."); }
 
-            var updated = await columnService.UpdateAsync(id, request, cancellationToken);
+            var column = await columnService.UpdateAsync(boardId, columnId, request, cancellationToken);
 
-            if (!updated)
-            { return NotFound(); }
-
-            var column = await columnService.GetColumnByIdAsync(id, cancellationToken);
-
-            return column is null ? NotFound() : Ok(column);
+            return column is null
+                ? NotFound() 
+                : Ok(column);
         }
 
-        [HttpPut("{id:long}/move")]
+        [HttpPut("{columnId:long}/move")]
         public async Task<ActionResult<ColumnDto>> MoveColumn(
-            long id, [FromBody] MoveColumnDto request, CancellationToken cancellationToken)
-        {
-            if (id <= 0 || request.TargetColumnId <= 0)
-            {
-                return BadRequest("Column, target positionis invalid in its current form.");
-            }
-
-            var moved = await ColumnService.MoveAsync(id, request, cancellationToken);
-            if (!moved)
-            { return NotFound(); }
-
-            var column = await columnService.GetColumnByIdAsync(id, cancellationToken);
-            return column is null ? NotFound() : Ok(column);
-        }
-
-        [HttpDelete("{id:long}")]
-        public async Task<IActionResult> DeleteColumn(
-            long id,
+            long boardId,
+            long columnId, 
+            [FromBody] MoveColumnDto request, 
             CancellationToken cancellationToken)
         {
-            var deleted = await columnService.DeleteAsync(id, cancellationToken);
+            if (boardId <= 0 || columnId <= 0)
+            {
+                return BadRequest("Board and column IDs must be greater than zero.");
+            }
+
+            if (request.TargetPosition <= 0)
+            {
+                return BadRequest("Target position is invalid.");
+            }
+
+            var column = await columnService.MoveAsync(boardId, columnId, request, cancellationToken);
+            
+            return column is null
+                ? NotFound()
+                : Ok(column);
+        }
+
+        [HttpDelete("{columnId:long}")]
+        public async Task<IActionResult> DeleteColumn(
+            long boardId,
+            long columnId,
+            CancellationToken cancellationToken)
+        {
+            if (boardId <= 0 || columnId <= 0)
+            {
+                return BadRequest("Board and column IDs must be greater than zero.");
+            }
+
+            var deleted = await columnService.DeleteAsync(boardId, columnId, cancellationToken);
 
             return deleted
                 ? NoContent()

@@ -5,24 +5,29 @@ namespace Kanban_AKM.Web.Services;
 public interface IColumnService
 {
     Task<ColumnDto?> GetColumnByIdAsync(
+        long boardId,
         long id,
         CancellationToken cancellationToken = default);
 
     Task<ColumnDto> CreateAsync(
+        long boardId,
         CreateColumnDto request,
         CancellationToken cancellationToken = default);
 
-    Task<bool> UpdateAsync(
+    Task<ColumnDto> UpdateAsync(
+        long boardId,
         long id,
         UpdateColumnDto request,
         CancellationToken cancellationToken = default);
 
-    Task<bool> MoveAsync(
+    Task<ColumnDto> MoveAsync(
+        long boardId,
         long id,
         MoveColumnDto request,
         CancellationToken cancellationToken = default);
 
     Task<bool> DeleteAsync(
+        long boardId,
         long id,
         CancellationToken cancellationToken = default);
 }
