@@ -9,10 +9,6 @@ namespace Kanban_AKM.Tests.Services;
 [TestClass]
 public class TaskServiceTests
 {
-    [TestMethod]
-    public void TestMethod1()
-    {
-    }
 
     [TestMethod]
     public async Task GetTaskByIdAsync_NegativeId_ReturnsNull()

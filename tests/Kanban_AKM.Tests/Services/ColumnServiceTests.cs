@@ -10,10 +10,6 @@ namespace Kanban_AKM.Tests.Services;
 [TestClass]
 public class ColumnServiceTests
 {
-    [TestMethod]
-    public void TestMethod1()
-    {
-    }
 
     [TestMethod]
     public async Task CreateAsync_ExistingBoard_TrimsTitleAndPersistsColumn()

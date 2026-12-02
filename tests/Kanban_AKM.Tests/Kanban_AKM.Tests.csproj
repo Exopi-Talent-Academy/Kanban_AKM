@@ -26,8 +26,6 @@
 
   <ItemGroup>
     <Folder Include="Controllers\" />
-    <Folder Include="Models\" />
-    <Folder Include="Data\" />
     <Folder Include="Integration\" />
     <Folder Include="Fixtures\" />
     <Folder Include="TestData\" />

@@ -11,10 +11,6 @@ namespace Kanban_AKM.Tests.Services;
 [TestClass]
 public class BoardServiceTests
 {
-    [TestMethod]
-    public void TestMethod1()
-    {
-    }
 
     [TestMethod]
     public async Task CreateAsync_ValidRequest_AddsBoardAndReturnsTrue()
