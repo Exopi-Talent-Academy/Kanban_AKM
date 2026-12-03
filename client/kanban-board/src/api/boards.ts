@@ -43,3 +43,15 @@ export async function getBoard(boardId: string): Promise<BoardDto> {
         })),
     };
 }
+
+export async function updateBoardTitle(boardId: string, title: string): Promise<void> {
+    await apiRequest<void>(`/boards/${boardId}`, {
+        method: "PUT",
+        body: JSON.stringify({
+            id: Number(boardId),
+            title,
+            description: null,
+            columns: [],
+        }),
+    });
+}
