@@ -121,11 +121,13 @@ namespace Kanban_AKM.Web.Data.Migrations
 
             modelBuilder.Entity("Kanban_AKM.Web.Models.Entities.BoardEntity", b =>
                 {
-                    b.HasOne("Kanban_AKM.Web.Models.Entities.UserEntity", null)
+                    b.HasOne("Kanban_AKM.Web.Models.Entities.UserEntity", "Owner")
                         .WithMany("Boards")
                         .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("Kanban_AKM.Web.Models.Entities.ColumnEntity", b =>

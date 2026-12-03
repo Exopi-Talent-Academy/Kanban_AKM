@@ -118,6 +118,20 @@ public class ColumnServiceTests
     }
 
     [TestMethod]
+    public async Task OperationsForDifferentBoard_DoNotFindColumn()
+    {
+        await using var context = CreateContext();
+        await SeedBoardAsync(context, 1, new ColumnEntity { Id = 2, Title = "Private", Position = 0 });
+        var service = new ColumnService(context);
+
+        Assert.IsNull(await service.GetColumnByIdAsync(2, 2));
+        Assert.IsNull(await service.UpdateAsync(2, 2, new UpdateColumnDto("Changed")));
+        Assert.AreEqual(ColumnDeleteResult.NotFound, await service.DeleteAsync(2, 2));
+
+        Assert.AreEqual("Private", (await context.Columns.FindAsync(2L))!.Title);
+    }
+
+    [TestMethod]
     public async Task MoveAsync_NullRequest_Throws()
     {
         await using var context = CreateContext();

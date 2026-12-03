@@ -21,18 +21,6 @@ public class TaskServiceTests
         Assert.IsNull(result);
     }
 
-    private static async Task AssertNotImplementedAsync(Func<Task> action)
-    {
-        try
-        {
-            await action();
-            Assert.Fail("Expected NotImplementedException.");
-        }
-        catch (NotImplementedException)
-        {
-        }
-    }
-
     private static KanbanDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<KanbanDbContext>()
@@ -61,12 +49,67 @@ public class TaskServiceTests
     }
 
     [TestMethod]
-    public async Task DeleteAsync_AnyId_ThrowsNotImplementedException()
+    public async Task CreateAsync_TrimsTitleAndAcceptsMaximumPriority()
+    {
+        await using var context = CreateContext();
+        context.Columns.Add(new ColumnEntity { Id = 6, Title = "To do", Position = 0 });
+        await context.SaveChangesAsync();
+        var service = new TaskService(context);
+
+        var result = await service.CreateAsync(new CreateTaskDto(6, "  Trimmed task  ", null, 5));
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual("Trimmed task", result.Title);
+        Assert.AreEqual(5, result.Priority);
+    }
+
+    [TestMethod]
+    public async Task CreateAsync_InvalidRequest_ReturnsNullWithoutPersisting()
+    {
+        await using var context = CreateContext();
+        var service = new TaskService(context);
+
+        Assert.IsNull(await service.CreateAsync(new CreateTaskDto(0, "Task", null, 0)));
+        Assert.IsNull(await service.CreateAsync(new CreateTaskDto(1, "  ", null, 0)));
+        Assert.IsNull(await service.CreateAsync(new CreateTaskDto(1, "Task", null, -1)));
+        Assert.IsNull(await service.CreateAsync(new CreateTaskDto(1, "Task", null, 6)));
+
+        Assert.AreEqual(0, await context.Tasks.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task CreateAsync_MissingColumn_ReturnsNullWithoutPersisting()
+    {
+        await using var context = CreateContext();
+        var service = new TaskService(context);
+
+        var result = await service.CreateAsync(new CreateTaskDto(99, "Task", null, 0));
+
+        Assert.IsNull(result);
+        Assert.AreEqual(0, await context.Tasks.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task DeleteAsync_MissingTask_ReturnsFalse()
     {
         await using var context = CreateContext();
         var service = new TaskService(context);
         var result = await service.DeleteAsync(1);
         Assert.IsFalse(result);
+    }
+
+    [TestMethod]
+    public async Task DeleteAsync_ExistingTask_RemovesTaskAndReturnsTrue()
+    {
+        await using var context = CreateContext();
+        context.Tasks.Add(new TaskEntity { Id = 1, Title = "Task" });
+        await context.SaveChangesAsync();
+        var service = new TaskService(context);
+
+        var result = await service.DeleteAsync(1);
+
+        Assert.IsTrue(result);
+        Assert.IsNull(await context.Tasks.FindAsync(1L));
     }
 
     [TestMethod]
@@ -156,6 +199,39 @@ public class TaskServiceTests
         Assert.AreEqual("New description", task.Description);
         var persisted = await context.Tasks.SingleAsync(item => item.Id == 3);
         Assert.AreEqual("New title", persisted.Title);
+    }
+
+    [TestMethod]
+    public async Task UpdateAsync_InvalidPriority_ReturnsFalseAndLeavesTaskUnchanged()
+    {
+        var task = new TaskEntity { Id = 4, Title = "Original", Description = "Old", Priority = 2 };
+        await using var context = CreateContext();
+        context.Tasks.Add(task);
+        await context.SaveChangesAsync();
+        var service = new TaskService(context);
+
+        Assert.IsFalse(await service.UpdateAsync(4, new UpdateTaskDto(4, "Updated", "New", -1, null, null)));
+        Assert.IsFalse(await service.UpdateAsync(4, new UpdateTaskDto(4, "Updated", "New", 6, null, null)));
+
+        Assert.AreEqual("Original", task.Title);
+        Assert.AreEqual("Old", task.Description);
+        Assert.AreEqual(2, task.Priority);
+    }
+
+    [TestMethod]
+    public async Task UpdateAsync_ValidPriority_UpdatesTaskPriority()
+    {
+        var task = new TaskEntity { Id = 5, Title = "Original", Priority = 1 };
+        await using var context = CreateContext();
+        context.Tasks.Add(task);
+        await context.SaveChangesAsync();
+        var service = new TaskService(context);
+
+        var result = await service.UpdateAsync(5, new UpdateTaskDto(5, "Updated", null, 4, null, null));
+
+        Assert.IsTrue(result);
+        Assert.AreEqual(4, task.Priority);
+        Assert.AreEqual(4, (await context.Tasks.SingleAsync(item => item.Id == 5)).Priority);
     }
 
     [TestMethod]

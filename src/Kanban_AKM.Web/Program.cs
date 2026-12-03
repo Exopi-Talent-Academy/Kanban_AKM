@@ -10,6 +10,7 @@ builder.Services.AddDbContext<KanbanDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IBoardService, BoardService>();
+builder.Services.AddScoped<IColumnService, ColumnService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
 
 var app = builder.Build();
@@ -84,3 +85,4 @@ static async Task MigrateDatabaseAsync(WebApplication app)
 }
 
 app.Run();
+

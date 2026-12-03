@@ -9,5 +9,6 @@ namespace Kanban_AKM.Web.Models.Entities
         public string? Description { get; set; }
         public List<ColumnEntity> Columns { get; set; } = [];
         public long OwnerId { get; set; }
+        public UserEntity Owner { get; set; } = null!;
     }
 }
