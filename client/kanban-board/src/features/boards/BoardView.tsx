@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import type { BoardDto, TaskDto } from "../../types/board";
-import { BoardSummary } from "./BoardSummary";
-import { updateTask, moveTask } from "../../api/tasks";
+import { createTask, deleteTask, updateTask, moveTask } from "../../api/tasks";
 
 type BoardViewProps = {
     board: BoardDto;
@@ -16,6 +15,15 @@ export function BoardView({ board }: BoardViewProps) {
     const [cardBeingEdited, setCardBeingEdited] = useState<TaskDto | null>(null);
     const [editTitle, setEditTitle] = useState("");
     const [editDescription, setEditDescription] = useState("");
+
+    // MHM: Editing priority
+    const [editPriority, setEditPriority] = useState(0);
+
+    // MHM: Create task
+    const [isCreatingTask, setIsCreatingTask] = useState(false);
+    const [newTaskColumnId, setNewTaskColumnId] = useState<string | null>(null);
+    const taskCount = currentBoard.columns.reduce((total, column) => total + column.cards.length, 0,);
+    const defaultTaskTitle = `task #${taskCount + 1}`;
 
     useEffect(() => {
         setCurrentBoard(board);
@@ -60,10 +68,19 @@ export function BoardView({ board }: BoardViewProps) {
         handleDragEnd();
     }
 
-    async function persistCardMove(taskId: string, targetColumnId: string, priority: number,) {
+    function openCreateTask(columnId: string) {
+        setIsCreatingTask(true);
+        setNewTaskColumnId(columnId);
+        setCardBeingEdited(null);
+        setEditTitle("");
+        setEditDescription("");
+        setEditPriority(0);
+    }
+
+    async function persistCardMove(taskId: string, targetColumnId: string,) {
         try {
             await moveTask(taskId, {
-                targetColumnId, priority,
+                targetColumnId,
             });
         } catch (reason: unknown) {
             console.error("Unable to save task move.", reason);
@@ -71,55 +88,44 @@ export function BoardView({ board }: BoardViewProps) {
     }
 
     function moveCard(cardId: string, targetColumnId: string) {
-        setCurrentBoard((previousBoard) => {
-            let cardToMove = null;
-            let sourceColumnId: string | null = null;
+        const sourceColumn = currentBoard.columns.find((column) => column.cards.some((card) => card.id === cardId),);
+        const targetColumn = currentBoard.columns.find((column) => column.id === targetColumnId,);
+        const cardToMove = sourceColumn?.cards.find((card) => card.id === cardId,);
 
-            for (const column of previousBoard.columns) {
-                const card = column.cards.find((item) => item.id === cardId);
+        if (!sourceColumn || !targetColumn || !cardToMove || sourceColumn.id === targetColumn.id) { return; }
 
-                if (card) {
-                    cardToMove = card;
-                    sourceColumnId = column.id;
-                    break;
-                }
-            }
-            if (!cardToMove || !sourceColumnId) {
-                return previousBoard;
-            }
-            if (sourceColumnId === targetColumnId) {
-                return previousBoard;
-            }
+        const newPriority = targetColumn.cards.length;
+        void persistCardMove(cardId, targetColumnId);
 
-            const updatedColumns = previousBoard.columns.map((column) => {
-                if (column.id === sourceColumnId) {
+
+        setCurrentBoard((previousBoard) => ({
+            ...previousBoard,
+            columns: previousBoard.columns.map((column) => {
+                if (column.id === sourceColumn.id) {
                     return {
                         ...column,
-                        cards: column.cards.filter((card) => card.id !== cardId).map((card, index) => ({
-                            ...card, position: index,
-                        })),
+                        cards: column.cards
+                            .filter((card) => card.id !== cardId)
+                            .map((card, index) => ({
+                                ...card,
+                                priority: index,
+                            })),
                     };
                 }
 
-                if (column.id === targetColumnId) {
-                    void persistCardMove(cardId, targetColumnId, column.cards.length,);
+                if (column.id === targetColumn.id) {
                     return {
                         ...column,
-                        cards: [...column.cards, {
-                            ...cardToMove,
-                            position: column.cards.length,
-                        },
+                        cards: [
+                            ...column.cards,
+                            { ...cardToMove, priority: newPriority },
                         ],
                     };
                 }
-                return column;
-            });
 
-            return {
-                ...previousBoard,
-                columns: updatedColumns,
-            };
-        });
+                return column;
+            }),
+        }));
     }
 
     // MHM: Functions for editing added here:
@@ -127,22 +133,52 @@ export function BoardView({ board }: BoardViewProps) {
         setCardBeingEdited(card);
         setEditTitle(card.title);
         setEditDescription(card.description ?? "");
+        setEditPriority(card.priority);
     }
     function closeEditor() {
         setCardBeingEdited(null);
+        setIsCreatingTask(false);
+        setNewTaskColumnId(null);
         setEditTitle("");
         setEditDescription("");
+        setEditPriority(0);
     }
     async function saveCard(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!cardBeingEdited || !editTitle.trim()) {
-            return;
+
+        const titleToSave = editTitle.trim() || (isCreatingTask ? defaultTaskTitle : "");
+        if (!titleToSave) { return; }
+        const descriptionToSave = isCreatingTask ? editDescription.trim() || "New task" : editDescription.trim() || null;
+        // MHM: Creating a task
+
+        if (isCreatingTask) {
+            if (!newTaskColumnId) {
+                return;
+            }
+            try {
+                const createdTask = await createTask({
+                    targetColumnId: newTaskColumnId, title: titleToSave, description: descriptionToSave, priority: editPriority,
+                });
+                setCurrentBoard((previousBoard) => ({
+                    ...previousBoard,
+                    columns: previousBoard.columns.map((column) => column.id === newTaskColumnId ? { ...column, cards: [...column.cards, createdTask], } : column,),
+                }));
+                closeEditor();
+                
+            } catch (reason: unknown) {
+                console.error("Unable to save task.", reason);
+            
+            } return;
         }
 
+        if (!cardBeingEdited) { return; }
+       
+        // MHM: Updating a task
         try {
             const updatedTask = await updateTask(cardBeingEdited.id, {
-                title: editTitle.trim(),
-                description: editDescription.trim() || null,
+                title: titleToSave,
+                description: descriptionToSave,
+                priority: editPriority,
             });
             setCurrentBoard((previousBoard) => ({
                 ...previousBoard,
@@ -150,8 +186,7 @@ export function BoardView({ board }: BoardViewProps) {
                     ...column,
                     cards: column.cards.map((task) =>
                         task.id === updatedTask.id
-                            ? updatedTask
-                            : task,
+                            ? updatedTask : task,
                     ),
                 })),
             }));
@@ -162,10 +197,27 @@ export function BoardView({ board }: BoardViewProps) {
         }
     }
 
+    async function handleDeleteTask() {
+        if (!cardBeingEdited) { return; }
+        const taskId = cardBeingEdited.id;
+
+        try {
+            await deleteTask(taskId);
+            setCurrentBoard((previousBoard) => ({
+                ...previousBoard, columns: previousBoard.columns.map((column) => ({
+                    ...column, cards: column.cards.filter((task) => task.id !== taskId),
+                })),
+            }));
+            closeEditor();
+        } catch (reason: unknown) {
+            console.error("Unable to delete task.", reason);
+        }
+        
+    }
+
     return (
         <main>
             <h1>{currentBoard.name}</h1>
-            <BoardSummary board={currentBoard} />
             <section
                 className="board"
                 aria-label={`${currentBoard.name} columns`}>
@@ -181,10 +233,17 @@ export function BoardView({ board }: BoardViewProps) {
                         <header className="column-header">
                             <h2>{column.title}</h2>
                             <span>{column.cards.length}</span>
+                            <button
+                                type="button"
+                                className="column-add-task"
+                                onClick={() => openCreateTask(column.id)}
+                            >
+                                Add Task
+                            </button>
                         </header>
 
                         <div className="cards">
-                            {[...column.cards].sort((first, second) => first.priority - second.priority).map((card) => (
+                            {[...column.cards].sort((first, second) => second.priority - first.priority).map((card) => (
                                 <article
                                     className={`card ${draggedCardId === card.id ? "dragging" : ""}`}
                                     key={column.id}
@@ -206,7 +265,7 @@ export function BoardView({ board }: BoardViewProps) {
                 ))}
             </section>
 
-            {cardBeingEdited && (
+            {(cardBeingEdited || isCreatingTask) && (
                 <div className="modal-backdrop">
                     <section
                         className="edit-dialog"
@@ -214,30 +273,52 @@ export function BoardView({ board }: BoardViewProps) {
                         aria-modal="true"
                         aria-labelledby="edit-card-title"
                     >
-                        <h2 id="edit-card-title">Edit note</h2>
+                        <h2 id="edit-card-title"> {isCreatingTask ? "Add task" : "Edit note"}</h2>
 
                         <form onSubmit={saveCard}>
                             <label htmlFor="card-title">Title</label>
                             <input
                                 id="card-title"
                                 value={editTitle}
+                                placeholder={isCreatingTask ? defaultTaskTitle : ""}
                                 onChange={(event) => setEditTitle(event.target.value)}
-                                required
+                                required={!isCreatingTask}
                                 autoFocus
                             />
                             <label htmlFor="card-description">Description</label>
                             <textarea
                                 id="card-description"
                                 value={editDescription}
+                                placeholder={isCreatingTask ? "New task" : "" }
                                 onChange={(event) => setEditDescription(event.target.value)
                                 }
                                 rows={6}
                             />
+                            <label htmlFor="task-priority">Priority (0 = lowest, 5 = highest)</label>
+                            <select
+                                id="task-priority"
+                                value={editPriority}
+                                onChange={(event) => setEditPriority(Number(event.target.value))}
+                            >
+                                {[0, 1, 2, 3, 4, 5].map((priority) => (
+                                    <option key={priority} value={priority}>
+                                        {priority}
+                                    </option>
+                                ))}
+                            </select>
                             <div className="dialog-actions">
                                 <button type="button" onClick={closeEditor}>
                                     Cancel
                                 </button>
                                 <button type="submit">Save changes</button>
+                                {!isCreatingTask && (<button
+                                    type="button"
+                                    className="delete-task-button"
+                                    onClick={handleDeleteTask}
+                                >
+                                    Delete Task
+                                </button>
+                                )}
                             </div>
                         </form>
                     </section>

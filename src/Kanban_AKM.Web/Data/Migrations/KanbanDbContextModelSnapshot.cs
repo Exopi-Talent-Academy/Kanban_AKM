@@ -132,14 +132,16 @@ namespace Kanban_AKM.Web.Data.Migrations
                 {
                     b.HasOne("Kanban_AKM.Web.Models.Entities.BoardEntity", null)
                         .WithMany("Columns")
-                        .HasForeignKey("BoardEntityId");
+                        .HasForeignKey("BoardEntityId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Kanban_AKM.Web.Models.Entities.TaskEntity", b =>
                 {
                     b.HasOne("Kanban_AKM.Web.Models.Entities.ColumnEntity", null)
                         .WithMany("Tasks")
-                        .HasForeignKey("ColumnEntityId");
+                        .HasForeignKey("ColumnEntityId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Kanban_AKM.Web.Models.Entities.BoardEntity", b =>

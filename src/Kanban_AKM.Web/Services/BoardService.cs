@@ -42,10 +42,24 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
     public async Task<bool> DeleteAsync(DeleteBoardDto request, CancellationToken cancellationToken)
     {
         if (request == null) { return false; }
-        if (!await dbContext.Boards.AnyAsync(board => board.Id == request.Id, cancellationToken)) { return false; }
 
+        if (request.Id <= 0 || request.UserId <= 0)
+        {
+            return false;
+        }
 
-        dbContext.Remove(request.Id);
+        var board = await dbContext.Boards
+        .SingleOrDefaultAsync(
+            board => board.Id == request.Id &&
+                     board.OwnerId == request.UserId,
+            cancellationToken);
+
+        if (board is null)
+        {
+            return false;
+        }
+
+        dbContext.Boards.Remove(board);
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
@@ -65,7 +79,7 @@ public class BoardService(KanbanDbContext dbContext) : IBoardService
         foreach (var column in boardEntity.Columns.OrderBy(column => column.Position))
         {
             var tasks = new List<TaskDto>();
-            foreach (var task in column.Tasks.OrderBy(task => task.Priority))
+            foreach (var task in column.Tasks.OrderByDescending(task => task.Priority))
             {
                 tasks.Add(new TaskDto(
                     task.Id,

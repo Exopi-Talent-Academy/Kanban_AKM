@@ -23,9 +23,16 @@ export type BoardDto = {
 export type UpdateTaskRequest = {
     title: string;
     description: string | null;
+    priority: number;
 };
 
 export type MoveTaskRequest = {
     targetColumnId: string;
-    priority: number;
 }
+
+export type CreateTaskRequest = {
+    targetColumnId: string;
+    title: string;
+    description: string | null;
+    priority: number;
+};
