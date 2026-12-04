@@ -1,10 +1,32 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import type { BoardDto, TaskDto } from "../../types/board";
 import { createTask, deleteTask, updateTask, moveTask } from "../../api/tasks";
+import { updateBoardTitle } from "../../api/boards";
 
 type BoardViewProps = {
     board: BoardDto;
 };
+
+const frameOptions = [
+    { label: "Dark wood", url: "/board_wood_frame_dark_25p.webp" },
+    { label: "Bright wood", url: "/board_wood_frame_bright_25p.webp"},
+    { label: "Mid wood", url: "/board_wood_frame_mid_25p.webp"},
+];
+
+const blackboardOptions = [
+    { label: "Dark", url: "/board_blackboard_dark_25p.webp"},
+    { label: "Blue", url: "/board_blackboard_white_1_25p.webp" },
+    { label: "Blurple", url: "/board_blackboard_white_2_25p.webp" },
+    { label: "Purple", url: "/board_blackboard_white_3_25p.webp" },
+    { label: "Dark Magenta", url: "/board_blackboard_white_4_25p.webp" },
+    { label: "Dark Red", url: "/board_blackboard_white_5_25p.webp" },
+    { label: "Brown", url: "/board_blackboard_white_6_25p.webp" },
+    { label: "Swamp Green", url: "/board_blackboard_white_7_25p.webp" },
+    { label: "Deep Green", url: "/board_blackboard_white_8_25p.webp" },
+    { label: "Blue Green", url: "/board_blackboard_white_9_25p.webp" },
+    { label: "Aquamarine", url: "/board_blackboard_white_10_25p.webp" },
+    { label: "Light", url: "/board_blackboard_white_25p.webp" },
+];
 
 export function BoardView({ board }: BoardViewProps) {
     const [currentBoard, setCurrentBoard] = useState(board);
@@ -24,6 +46,15 @@ export function BoardView({ board }: BoardViewProps) {
     const [newTaskColumnId, setNewTaskColumnId] = useState<string | null>(null);
     const taskCount = currentBoard.columns.reduce((total, column) => total + column.cards.length, 0,);
     const defaultTaskTitle = `task #${taskCount + 1}`;
+
+    // MHM: Graphic states for frame/backgrounds
+    const [selectedFrame, setSelectedFrame] = useState(frameOptions[0].url);
+    const [selectedBackground, setSelectedBackground] = useState(blackboardOptions[0].url);
+
+    // MHM: For updating the board title
+    const [editingBoardTitle, setEditingBoardTitle] = useState(false);
+    const [boardTitleDraft, setBoardTitleDraft] = useState(board.name);
+    const cancelTitleBlur = useRef(false);
 
     useEffect(() => {
         setCurrentBoard(board);
@@ -77,6 +108,11 @@ export function BoardView({ board }: BoardViewProps) {
         setEditPriority(0);
     }
 
+    function getPriorityColor(priority: number): string {
+        const level = Math.max(0, Math.min(5, priority));
+        return `hsl(${120 - level * 24} 85% 45%)`;
+    }
+
     async function persistCardMove(taskId: string, targetColumnId: string,) {
         try {
             await moveTask(taskId, {
@@ -94,7 +130,6 @@ export function BoardView({ board }: BoardViewProps) {
 
         if (!sourceColumn || !targetColumn || !cardToMove || sourceColumn.id === targetColumn.id) { return; }
 
-        const newPriority = targetColumn.cards.length;
         void persistCardMove(cardId, targetColumnId);
 
 
@@ -104,22 +139,14 @@ export function BoardView({ board }: BoardViewProps) {
                 if (column.id === sourceColumn.id) {
                     return {
                         ...column,
-                        cards: column.cards
-                            .filter((card) => card.id !== cardId)
-                            .map((card, index) => ({
-                                ...card,
-                                priority: index,
-                            })),
+                        cards: column.cards.filter((card) => card.id !== cardId),
                     };
                 }
 
                 if (column.id === targetColumn.id) {
                     return {
                         ...column,
-                        cards: [
-                            ...column.cards,
-                            { ...cardToMove, priority: newPriority },
-                        ],
+                        cards: [...column.cards, cardToMove ],
                     };
                 }
 
@@ -215,55 +242,158 @@ export function BoardView({ board }: BoardViewProps) {
         
     }
 
+    async function saveBoardTitle() {
+        const title = boardTitleDraft.trim();
+
+        if (!title) {
+            setBoardTitleDraft(currentBoard.name);
+            setEditingBoardTitle(false);
+            return;
+        }
+
+        if (title === currentBoard.name) {
+            setEditingBoardTitle(false);
+            return;
+        }
+
+        try {
+            await updateBoardTitle(currentBoard.id, title);
+            setCurrentBoard((previous) => ({ ...previous, name: title }));
+            setBoardTitleDraft(title);
+            setEditingBoardTitle(false);
+        } catch (reason) {
+            console.error("Unable to update board title.", reason);
+        }
+    }
+
     return (
         <main>
-            <h1>{currentBoard.name}</h1>
-            <section
-                className="board"
-                aria-label={`${currentBoard.name} columns`}>
-                {[...currentBoard.columns].sort((first, second) => first.position - second.position).map((column) => (
-                    <article
-                        className={`column ${dragOverColumnId === column.id ? "drag-over" : ""}`}
-                        key={column.id}
-                        onDragOver={(event) => handleDragOver(event, column.id)}
-                        onDragEnter={() => setDragOverColumnId(column.id)}
-                        onDragLeave={() => setDragOverColumnId(null)}
-                        onDrop={(event) => handleDrop(event, column.id)}
+            <div className="board-toolbar">
+                <h1>
+                    {editingBoardTitle ? (
+                        <input
+                            className="board-title-input"
+                            aria-label="Edit board title"
+                            value={boardTitleDraft}
+                            maxLength={21}
+                            autoFocus
+                            onFocus={(event) => event.currentTarget.select()}
+                            onChange={(event) => setBoardTitleDraft(event.target.value)}
+                            onBlur={() => {
+                                if (cancelTitleBlur.current) {
+                                    cancelTitleBlur.current = false;
+                                    return;
+                                }
+                                void saveBoardTitle();
+                            }}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                    event.preventDefault();
+                                    event.currentTarget.blur();
+                                } else if (event.key === "Escape") {
+                                    cancelTitleBlur.current = true;
+                                    setBoardTitleDraft(currentBoard.name);
+                                    setEditingBoardTitle(false);
+                                }
+                            }}
+                        />
+                    ) : (
+                        <button
+                            type="button"
+                            className="board-title-trigger"
+                            onClick={() => {
+                                cancelTitleBlur.current = false;
+                                setBoardTitleDraft(currentBoard.name);
+                                setEditingBoardTitle(true);
+                            }}
+                            title="Click to rename"
+                        >
+                            {currentBoard.name}
+                        </button>
+                    )}
+                </h1>
+                <aside className="board-style-menu" aria-label="Board appearance">
+                    <label htmlFor="frame-choice">Frame:</label>
+                    <select
+                        id="frame-choice"
+                        value={selectedFrame}
+                        onChange={(event) => setSelectedFrame(event.target.value)}
                     >
-                        <header className="column-header">
-                            <h2>{column.title}</h2>
-                            <span>{column.cards.length}</span>
-                            <button
-                                type="button"
-                                className="column-add-task"
-                                onClick={() => openCreateTask(column.id)}
-                            >
-                                Add Task
-                            </button>
-                        </header>
+                        {frameOptions.map((option) => (
+                            <option key={option.url} value={option.url}>{option.label}</option>
+                        ))}
+                    </select>
 
-                        <div className="cards">
-                            {[...column.cards].sort((first, second) => second.priority - first.priority).map((card) => (
-                                <article
-                                    className={`card ${draggedCardId === card.id ? "dragging" : ""}`}
-                                    key={column.id}
-                                    draggable
-                                    onDragStart={(event) => handleDragStart(event, card.id)}
-                                    onDragEnd={handleDragEnd}
-                                    onClick={() => openEditor(card)}
-                                    title="Click to edit this note"
+                    <label htmlFor="surface-choice">Board surface:</label>
+                    <select
+                        id="surface-choice"
+                        value={selectedBackground}
+                        onChange={(event) => setSelectedBackground(event.target.value)}
+                    >
+                        {blackboardOptions.map((option) => (
+                            <option key={option.url} value={option.url}>{option.label}</option>
+                        ))}
+                    </select>
+                </aside>
+            </div>
+
+            <div className="board-layout">
+                
+                <section
+                    className="board"
+                    style={{ backgroundImage: `url("${selectedFrame}"), url("${selectedBackground}")`, }}
+                    aria-label={`${currentBoard.name} columns`}>
+                    {[...currentBoard.columns].sort((first, second) => first.position - second.position).map((column) => (
+                        <article
+                            className={`column ${dragOverColumnId === column.id ? "drag-over" : ""}`}
+                            key={column.id}
+                            onDragOver={(event) => handleDragOver(event, column.id)}
+                            onDragEnter={() => setDragOverColumnId(column.id)}
+                            onDragLeave={() => setDragOverColumnId(null)}
+                            onDrop={(event) => handleDrop(event, column.id)}
+                        >
+                            <header className="column-header">
+                                <h2>{column.title}</h2>
+                                <span>{column.cards.length}</span>
+                                <button
+                                    type="button"
+                                    className="column-add-task"
+                                    onClick={() => openCreateTask(column.id)}
                                 >
-                                    <h3>{card.title}</h3>
-                                    {card.description && <p>{card.description}</p>}
-                                </article>
-                            ))}
-                        </div>
+                                    Add Task
+                                </button>
+                            </header>
 
-                        {column.cards.length === 0 && (<p className="empty-column">Drop a card here</p>
-                        )}
-                    </article>
-                ))}
-            </section>
+                            <div className="cards">
+                                {[...column.cards].sort((first, second) => second.priority - first.priority).map((card) => (
+                                    <article
+                                        className={`card ${draggedCardId === card.id ? "dragging" : ""}`}
+                                        key={column.id}
+                                        draggable
+                                        onDragStart={(event) => handleDragStart(event, card.id)}
+                                        onDragEnd={handleDragEnd}
+                                        onClick={() => openEditor(card)}
+                                        title="Click to edit this note"
+                                    >
+                                        <span
+                                            className="priority-indicator"
+                                            style={{ backgroundColor: getPriorityColor(card.priority) }}
+                                            role="img"
+                                            aria-label={`Priority ${card.priority}`}
+                                            title={`Priority ${card.priority}`}
+                                        />
+                                        <h3>{card.title}</h3>
+                                        {card.description && <p>{card.description}</p>}
+                                    </article>
+                                ))}
+                            </div>
+
+                            {column.cards.length === 0 && (<p className="empty-column">Drop a card here</p>
+                            )}
+                        </article>
+                    ))}
+                </section>
+            </div>
 
             {(cardBeingEdited || isCreatingTask) && (
                 <div className="modal-backdrop">
@@ -307,18 +437,19 @@ export function BoardView({ board }: BoardViewProps) {
                                 ))}
                             </select>
                             <div className="dialog-actions">
-                                <button type="button" onClick={closeEditor}>
-                                    Cancel
-                                </button>
-                                <button type="submit">Save changes</button>
-                                {!isCreatingTask && (<button
-                                    type="button"
-                                    className="delete-task-button"
-                                    onClick={handleDeleteTask}
-                                >
-                                    Delete Task
-                                </button>
+                                {!isCreatingTask && (
+                                    <button
+                                        type="button"
+                                        className="delete-task-button"
+                                        onClick={handleDeleteTask}
+                                    >
+                                        Delete Task
+                                    </button>
                                 )}
+                                    <button type="button" onClick={closeEditor}>
+                                        Cancel
+                                    </button>
+                                    <button type="submit">Save changes</button>
                             </div>
                         </form>
                     </section>

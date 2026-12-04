@@ -1,9 +1,10 @@
-// MHM: These are the JSON responses expected from the API.
+// MHM: These are the JSON responses expected from the API. 
 export type TaskDto = {
     id: string;
     title: string;
     description: string | null;
     priority: number;
+    deadline?: string | null;
 };
 
 export type ColumnDto = {

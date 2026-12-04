@@ -5,26 +5,218 @@
 }
 
 body {
+    min-height: 100vh;
     margin: 0;
-    min-width: 320px;
-    background-color: #702404;
-    background-image: url("/brick_background.png");
-    background-repeat: repeat;
-    background-position: top left;
-    background-size: 70px auto;
+    background: transparent;
 }
 
 main {
     min-height: 100vh;
     box-sizing: border-box;
-    padding: 2rem;
+    padding: 1rem;
 }
 
 .board {
     display: flex;
     align-items: flex-start;
     gap: 1rem;
+    width: 100%;
     overflow-x: auto;
+    box-sizing: border-box;
+    padding: 32px;
+    background-position: center, center;
+    background-repeat: no-repeat, no-repeat;
+    background-size: 210% 100%, 210% 100%;
+}
+
+.board-layout {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.board-title-trigger {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: text;
+    text-align: left;
+}
+
+.board-title-input {
+    box-sizing: border-box;
+    width: min(32rem, 55vw);
+    max-width: 100%;
+    font: inherit;
+    letter-spacing: inherit;
+}
+
+.board-style-menu {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem;
+    border-radius: 8px;
+    background: rgb(102 55 155 / 20%);
+}
+
+    .board-style-menu select {
+        width: 100%;
+        padding: 0.5rem;
+    }
+
+@media (max-width: 200px) {
+    .board-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.board-summary {
+    position: relative;
+    isolation: isolate;
+    width: min(255px, 100%);
+    aspect-ratio: 446.2 / 250;
+    margin-bottom: 2rem;
+    color: #fff;
+    font-family: Inter, Arial, sans-serif;
+}
+
+.board-summary__background,
+.board-summary__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+}
+
+.board-summary__background {
+    z-index: 0;
+}
+
+.board-summary__content {
+    position: absolute;
+    z-index: 1;
+    inset: 12% 14%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.board-summary__frame {
+    z-index: 2;
+}
+
+.board-summary__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.board-summary__header h2,
+.board-summary__header p,
+.board-summary__tasks h3,
+.board-summary__deadline h3,
+.board-summary__deadline p {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(0.65rem, 2.5vw, 1rem);
+    font-weight: 400;
+}
+
+.board-summary__header h2 {
+    overflow: hidden;
+    font-size: clamp(0.9rem, 4vw, 1.5rem);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.board-summary__header strong {
+    margin-left: 0.25rem;
+}
+
+.board-summary__details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 8%;
+}
+
+.board-summary__tasks {
+    min-width: 0;
+}
+
+.board-summary__counts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 0.4rem;
+    border: 1px solid rgb(255 255 255 / 90%);
+    border-radius: 8px;
+}
+
+.board-summary__counts > div {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    padding: 0.35rem 0.1rem;
+}
+
+.board-summary__counts > div + div {
+    border-left: 1px solid rgb(255 255 255 / 75%);
+}
+
+.board-summary__counts span,
+.board-summary__counts strong {
+    color: #fff;
+    font-size: clamp(0.6rem, 2.4vw, 0.95rem);
+}
+
+.board-summary__deadline {
+    min-height: 3rem;
+    padding-left: 8%;
+    border-left: 1px dashed rgb(255 255 255 / 90%);
+}
+
+.board-summary__deadline p {
+    margin-top: 0.4rem;
+}
+
+.board-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5rem;
+    margin-bottom: 0rem;
+}
+.board-toolbar h1 {
+    margin: 0;
+    text-align: left;
+}
+.board-style-menu {
+    display: grid;
+    gap: 0.1rem;
+    width: 200px;
+    flex: 0 0 200px;
+    box-sizing: border-box;
+    padding: 0.55rem;
+    border-radius: 8px;
+    background: rgb(102 55 155 / 20%);
+    text-align: left;
+}
+.board-style-menu select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.4rem;
+}
+@media (max-width: 600px) {
+    .board-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }
 
 .column {
@@ -63,6 +255,10 @@ main {
     border-radius: 1px; /* This is for the roundness of the corners. */
     background: rgb(223, 213, 124); /* Looks kind of like a post-it note.*/
     box-shadow: 2px 12px 3px rgb(0 0 0 / 15%);
+    width: 100%;
+    aspect-ratio: 1 / 0.85;
+    box-sizing: border-box;
+    overflow: auto;
     position: relative;
     cursor: grab;
     user-select: none;
@@ -170,10 +366,23 @@ main {
     color: #172b4d;
 }
 
+.dialog-actions .delete-task-button {
+    margin-right: auto;
+}
+
 .empty-column {
     margin-top: 1rem;
     padding: 1rem;
     border: 2px dashed rgb(23 43 77 / 15%);
     color: rgb(23 43 77 / 50%);
     text-align: center;
+}
+
+.priority-indicator {
+    position: absolute;
+    top: 0rem;
+    left: 0rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 0px;
 }
