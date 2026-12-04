@@ -10,10 +10,6 @@ namespace Kanban_AKM.Tests.Services;
 [TestClass]
 public class ColumnServiceTests
 {
-    [TestMethod]
-    public void TestMethod1()
-    {
-    }
 
     [TestMethod]
     public async Task CreateAsync_ExistingBoard_TrimsTitleAndPersistsColumn()
@@ -119,6 +115,20 @@ public class ColumnServiceTests
         await SeedBoardAsync(context, 1);
         var result = await new ColumnService(context).GetColumnByIdAsync(1, 2);
         Assert.IsNull(result);
+    }
+
+    [TestMethod]
+    public async Task OperationsForDifferentBoard_DoNotFindColumn()
+    {
+        await using var context = CreateContext();
+        await SeedBoardAsync(context, 1, new ColumnEntity { Id = 2, Title = "Private", Position = 0 });
+        var service = new ColumnService(context);
+
+        Assert.IsNull(await service.GetColumnByIdAsync(2, 2));
+        Assert.IsNull(await service.UpdateAsync(2, 2, new UpdateColumnDto("Changed")));
+        Assert.AreEqual(ColumnDeleteResult.NotFound, await service.DeleteAsync(2, 2));
+
+        Assert.AreEqual("Private", (await context.Columns.FindAsync(2L))!.Title);
     }
 
     [TestMethod]

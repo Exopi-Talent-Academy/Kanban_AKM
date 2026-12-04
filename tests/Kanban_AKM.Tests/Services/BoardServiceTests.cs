@@ -11,10 +11,6 @@ namespace Kanban_AKM.Tests.Services;
 [TestClass]
 public class BoardServiceTests
 {
-    [TestMethod]
-    public void TestMethod1()
-    {
-    }
 
     [TestMethod]
     public async Task CreateAsync_ValidRequest_AddsBoardAndReturnsTrue()
@@ -42,6 +38,20 @@ public class BoardServiceTests
         Assert.IsFalse(await service.CreateAsync(new CreateBoardDto("   ", null, 1, []), CancellationToken.None));
         Assert.IsFalse(await service.CreateAsync(new CreateBoardDto(new string('x', 22), null, 1, []), CancellationToken.None));
         Assert.AreEqual(0, await context.Boards.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task DeleteAsync_DifferentOwner_ReturnsFalseAndKeepsBoard()
+    {
+        await using var context = CreateContext();
+        context.Boards.Add(new BoardEntity { Id = 6, Title = "Owned board", OwnerId = 1 });
+        await context.SaveChangesAsync();
+
+        var result = await new BoardService(context)
+            .DeleteAsync(new DeleteBoardDto(6, 2), CancellationToken.None);
+
+        Assert.IsFalse(result);
+        Assert.IsNotNull(await context.Boards.FindAsync(6L));
     }
 
     [TestMethod]
@@ -164,6 +174,22 @@ public class BoardServiceTests
         Assert.IsTrue(result);
         var updated = await context.Boards.SingleAsync(board => board.Id == 8);
         Assert.AreEqual("New", updated.Title);
+        Assert.AreEqual("New description", updated.Description);
+    }
+
+    [TestMethod]
+    public async Task UpdateAsync_TitleOnlyAndDescriptionOnly_PreserveOtherValue()
+    {
+        await using var context = CreateContext();
+        context.Boards.Add(new BoardEntity { Id = 10, Title = "Original", Description = "Original description" });
+        await context.SaveChangesAsync();
+        var service = new BoardService(context);
+
+        Assert.IsTrue(await service.UpdateAsync(10, new UpdateBoardDto(10, "New title", null, []), CancellationToken.None));
+        Assert.IsTrue(await service.UpdateAsync(10, new UpdateBoardDto(10, null, "New description", []), CancellationToken.None));
+
+        var updated = await context.Boards.SingleAsync(board => board.Id == 10);
+        Assert.AreEqual("New title", updated.Title);
         Assert.AreEqual("New description", updated.Description);
     }
 

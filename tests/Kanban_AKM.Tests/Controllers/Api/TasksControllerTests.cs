@@ -99,6 +99,23 @@ public class TasksControllerTests
     }
 
     [TestMethod]
+    public async Task UpdateTask_InvalidPriority_ReturnsBadRequestWithoutCallingService()
+    {
+        var taskService = new Mock<ITaskService>();
+        var request = new UpdateTaskDto(5, "Updated", null, 6, null, null);
+        var cancellationToken = new CancellationTokenSource().Token;
+        var controller = new TasksController(taskService.Object);
+
+        var result = await controller.UpdateTask(5, request, cancellationToken);
+
+        var badRequest = result as BadRequestObjectResult;
+        Assert.IsNotNull(badRequest);
+        Assert.AreEqual("Priority must be between 0 and 5.", badRequest.Value);
+        taskService.Verify(service => service.UpdateAsync(It.IsAny<long>(), It.IsAny<UpdateTaskDto>(), It.IsAny<CancellationToken>()), Times.Never);
+        taskService.Verify(service => service.GetTaskByIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [TestMethod]
     public async Task UpdateTask_ServiceReturnsFalse_ReturnsNotFound()
     {
         var taskService = new Mock<ITaskService>();
